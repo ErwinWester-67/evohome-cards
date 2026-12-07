@@ -1,0 +1,17 @@
+# A column of evohome tiles. Paste into a dashboard (Edit dashboard → Add card →
+# Manual) or build it with the visual editor: Add card → "Evohome zone".
+type: grid
+columns: 1
+square: false
+cards:
+  - type: custom:evohome-zone-card
+    entity: climate.living_room
+  - type: custom:evohome-zone-card
+    entity: climate.kitchen
+  - type: custom:evohome-zone-card
+    entity: climate.hall
+    name: Hall
+  - type: custom:evohome-zone-card
+    entity: climate.bedroom_1
+    show_bar: false        # options: show_info, show_guard, show_bar (true/false)
+    language: en           # auto (default), nl or en
