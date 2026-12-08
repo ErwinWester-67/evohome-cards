@@ -7,8 +7,9 @@
  *   evohome integration; no other cards are needed. With the Evohome Planner
  *   app it also shows a shield when the guard reverts a manual temperature,
  *   and today's schedule.
- * - evohome-schedule-card: the weekly schedule of a zone, and changing a
- *   period (propose, then apply). Needs the Evohome Planner app and its package.
+ * - evohome-schedule-card: the weekly schedule of a zone, changing a period,
+ *   and editing the switchpoints of a day (propose, then apply). Needs the
+ *   Evohome Planner app (0.8.0 or newer for the day editor) and its package.
  * - evohome-log-card: what the Evohome Planner guard did. Needs the app and
  *   its package.
  *
@@ -17,7 +18,7 @@
  * https://github.com/ErwinWester-67/evohome-cards  (GPL-3.0)
  */
 
-const CARD_VERSION = "0.4.0";
+const CARD_VERSION = "0.5.0";
 
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 const SHORT_DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
@@ -58,7 +59,15 @@ const TEXT = {
     from: "Van",
     to: "Tot",
     temperature: "Temperatuur",
-    midnight_hint: "Tot 00:00 = tot middernacht.",
+    period_hint: "Van {from} tot {to} wordt het {temp}°; daarna geldt weer het oude schema. Tot 00:00 = tot middernacht.",
+    edit_hint: "Klik op een dag om de schakelpunten te bewerken.",
+    edit_day: "Schakelpunten van {day}",
+    close: "Sluiten",
+    add_point: "+ Punt",
+    remove_point: "Punt verwijderen",
+    max_points: "Hoogstens 6 punten per dag.",
+    apply_to: "Deze punten komen op: {days}. Dagen die niet aan staan blijven zoals ze zijn.",
+    needs_update: "Hiervoor is Evohome Planner 0.8.0 of nieuwer nodig, met het opnieuw gedownloade package.",
     choose_days: "Kies minstens één dag.",
     propose: "Voorstel",
     apply: "Toepassen",
@@ -72,6 +81,7 @@ const TEXT = {
     after: "nieuw",
     no_activity: "Nog geen activiteit.",
     day_short: ["ma", "di", "wo", "do", "vr", "za", "zo"],
+    day_long: ["maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag", "zondag"],
     min: "{n} min",
     hours: "{n} uur",
     // Error codes of the API (without a translation the English text is shown).
@@ -89,6 +99,11 @@ const TEXT = {
       missing_field: "Niet alles is ingevuld.",
       invalid_input: "Ongeldige invoer.",
       invalid_input_detail: "Ongeldige invoer.",
+      invalid_time: "Ongeldige tijd. Gebruik stappen van 10 minuten.",
+      times_not_ascending: "Twee punten hebben dezelfde tijd.",
+      too_many_switchpoints: "Hoogstens 6 punten per dag.",
+      no_switchpoints: "Minstens één punt per dag nodig.",
+      bad_points: "Ongeldige schakelpunten.",
     },
     // Log lines of the guard (same keys and texts as the app).
     activity: {
@@ -99,6 +114,17 @@ const TEXT = {
       act_set_manual: "handmatige wijziging naar {temp} °C; override van {minutes} gezet",
       act_set_permanent: "permanente wijziging naar {temp} °C; override van {minutes} gezet",
       act_set_failed: "override zetten mislukt: {error}",
+      act_schedule_changed: "weekschema gewijzigd ({days}); back-up {backup}",
+      act_schedule_not_written: "weekschema niet gewijzigd: {error}",
+      // parts of those lines
+      changed_meanwhile: "{zone}: intussen gewijzigd, niet geschreven",
+      write_failed: "{zone}: schrijven mislukt ({error})",
+      readback_differs: "{zone}: geschreven, maar teruglezen geeft iets anders",
+      timeout: "time-out",
+      unreachable: "Honeywell niet bereikbaar ({error})",
+      rate_limited: "te veel verzoeken bij Honeywell; nieuwe poging na {time}",
+      please_wait: "even wachten",
+      not_fetched: "schema van deze zone is nog niet opgehaald",
     },
   },
   en: {
@@ -136,7 +162,15 @@ const TEXT = {
     from: "From",
     to: "To",
     temperature: "Temperature",
-    midnight_hint: "To 00:00 = to midnight.",
+    period_hint: "From {from} to {to} it will be {temp}°; after that the old schedule applies again. To 00:00 = to midnight.",
+    edit_hint: "Click a day to edit its switchpoints.",
+    edit_day: "Switchpoints of {day}",
+    close: "Close",
+    add_point: "+ Point",
+    remove_point: "Remove point",
+    max_points: "At most 6 points per day.",
+    apply_to: "These points will be set on: {days}. Days that are not selected stay as they are.",
+    needs_update: "This needs Evohome Planner 0.8.0 or newer, with the package downloaded again.",
     choose_days: "Choose at least one day.",
     propose: "Propose",
     apply: "Apply",
@@ -150,6 +184,7 @@ const TEXT = {
     after: "new",
     no_activity: "No activity yet.",
     day_short: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+    day_long: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
     min: "{n} min",
     hours: "{n} h",
     errors: {},  // English: the API's own text
@@ -512,18 +547,27 @@ function durationText(tx, lang, minutes) {
 
 // A log line in the card's language, from {key, params}; else the English text.
 function activityText(tx, lang, item) {
+  let missing = false;
   const fill = (message) => {
     const template = tx.activity[message?.key];
-    if (!template) return null;
+    if (!template) {
+      missing = true;
+      return "";
+    }
     return template.replace(/\{(\w+)\}/g, (all, name) => {
       const value = message.params?.[name];
-      if (value && typeof value === "object") return fill(value) ?? "";
+      if (value && typeof value === "object") return fill(value);
       if (name === "minutes") return durationText(tx, lang, value);
       if (name === "temp") return numberText(lang, value);
+      if (name === "days") {
+        return String(value || "").split(",").filter(Boolean)
+          .map((d) => tx.day_long[DAYS.indexOf(d)] ?? d).join(", ");
+      }
       return value ?? all;
     });
   };
-  return fill(item) || item.text || "";
+  const text = fill(item);
+  return (!missing && text) || item.text || "";
 }
 
 // --- schedule helpers -----------------------------------------------------
@@ -541,18 +585,59 @@ function dayBar(schedule, index) {
   return [["00:00", carry], ...points];
 }
 
-// "06:30 20,0° · 22:00 15,0°", without switchpoints that change nothing.
-function pointsText(lang, bar) {
-  const sep = lang === "nl" ? "," : ".";
-  const deg = (t) => `${Number(t).toFixed(1).replace(".", sep)}°`;
-  const parts = [];
-  let last = bar[0][1];
-  for (const [time, temp] of bar.slice(1)) {
-    if (Number(temp) === Number(last)) continue;
-    parts.push(`${time} ${deg(temp)}`);
-    last = temp;
+const toMinutes = (time) => {
+  const [h, m] = String(time).split(":").map(Number);
+  return h * 60 + m;
+};
+
+function degreesText(lang, t) {
+  return `${Number(t).toFixed(1).replace(".", lang === "nl" ? "," : ".")}°`;
+}
+
+// "06:30 20,0° · 22:00 15,0°" as HTML, without switchpoints that change
+// nothing. With ``compare`` (the bar before a change) new points are bold.
+function pointsHtml(lang, bar, compare) {
+  const effective = (b) => {
+    const out = [];
+    let last = b[0][1];
+    for (const [time, temp] of b.slice(1)) {
+      if (Number(temp) === Number(last)) continue;
+      out.push([time, Number(temp)]);
+      last = temp;
+    }
+    return out;
+  };
+  const points = effective(bar);
+  if (!points.length) return esc(degreesText(lang, bar[0][1]));
+  const old = compare ? new Set(effective(compare).map(([t, v]) => `${t} ${v}`)) : null;
+  return points.map(([time, temp]) => {
+    const text = esc(`${time} ${degreesText(lang, temp)}`);
+    return old && !old.has(`${time} ${temp}`) ? `<b>${text}</b>` : text;
+  }).join(" · ");
+}
+
+function valueAt(bar, minute) {
+  let value = bar[0][1];
+  for (const [time, temp] of bar) if (toMinutes(time) <= minute) value = temp;
+  return Number(value);
+}
+
+// Where two bars differ, as [[fromMinute, toMinute], ...] (10-minute steps).
+function changedRanges(before, after) {
+  const ranges = [];
+  for (let m = 0; m < 1440; m += 10) {
+    if (valueAt(before, m) === valueAt(after, m)) continue;
+    const last = ranges[ranges.length - 1];
+    if (last && last[1] === m) last[1] = m + 10;
+    else ranges.push([m, m + 10]);
   }
-  return parts.join(" · ") || deg(last);
+  return ranges;
+}
+
+// A thin line at every switchpoint, so points show even where the colour hardly changes.
+function ticksHtml(bar) {
+  return bar.slice(1).filter(([time]) => toMinutes(time) > 0)
+    .map(([time]) => `<div class="tick" style="left:${(toMinutes(time) / 1440) * 100}%"></div>`).join("");
 }
 
 function nowPercent() {
@@ -578,7 +663,19 @@ const PANEL_STYLE = `<style>
   .day.today .label { color: var(--primary-text-color); font-weight: 600; }
   .bar { position: relative; height: 12px; border-radius: 4px; }
   .now { position: absolute; top: -2px; bottom: -2px; width: 2px; margin-left: -1px; background: var(--primary-text-color); }
+  .tick { position: absolute; top: 0; bottom: 0; width: 1px; margin-left: -.5px; background: rgba(0, 0, 0, .55); }
+  .diff { position: absolute; top: -3px; bottom: -3px; box-sizing: border-box; border-radius: 4px;
+          border: 2px solid var(--primary-text-color); }
+  .day.edit { cursor: pointer; }
+  .day.edit:hover .bar { outline: 1px solid var(--primary-text-color); }
+  .day.selected .label { color: var(--primary-color); font-weight: 600; }
   .points { grid-column: 2; font-size: 11px; color: var(--secondary-text-color); }
+  .points b { color: var(--primary-text-color); }
+  .point { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
+  .point button.icon { font: inherit; border: none; background: none; color: var(--secondary-text-color);
+                       cursor: pointer; padding: 2px 6px; font-size: 15px; }
+  .point button.icon:hover { color: var(--error-color, #db4437); }
+  .subhead { display: flex; align-items: center; justify-content: space-between; }
   .form { border-top: 1px solid var(--divider-color); margin-top: 12px; padding-top: 10px; }
   .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }
   .row > .name { min-width: 90px; font-size: 13px; }
@@ -626,6 +723,8 @@ class EvohomeScheduleCard extends HTMLElement {
     this._s = {
       zones: null, zone: null, name: "", schedule: null, error: "", loading: true,
       days: [0, 1, 2, 3, 4], from: "07:00", to: "09:00", temp: 20,
+      // The day editor: {day, days, points: [{time, temperature}]}; null = the period form.
+      edit: null,
       proposal: null, busy: false, result: null,
     };
     if (this._hass) this._start();
@@ -693,30 +792,43 @@ class EvohomeScheduleCard extends HTMLElement {
     this._render();
   }
 
+  _openEditor(i) {
+    const s = this._s;
+    const points = (s.schedule?.[DAYS[i]] || []).map((p) => ({ time: p.time, temperature: Number(p.temperature) }));
+    s.edit = { day: i, days: [i], points: points.length ? points : [{ time: "07:00", temperature: 20 }] };
+    s.proposal = null;
+    s.result = null;
+  }
+
   async _propose() {
     const s = this._s;
     const tx = this._tx;
+    const days = s.edit ? s.edit.days : s.days;
     s.result = null;
-    if (!s.days.length) {
+    if (!days.length) {
       s.result = { error: tx.choose_days };
       this._render();
       return;
     }
     s.busy = true;
     this._render();
-    try {
-      // The API is English: days as mon,tue,...; times as HH:MM.
-      const answer = await callPlanner(this._hass, "evohome_planner_propose", {
-        zone: s.zone,
-        days: s.days.map((i) => SHORT_DAYS[i]).join(","),
-        start: s.from,
-        end: s.to === "00:00" ? "24:00" : s.to,
-        temperature: String(s.temp),
+    // The API is English: days as mon,tue,...; times as HH:MM.
+    const data = { zone: s.zone, days: days.map((i) => SHORT_DAYS[i]).join(",") };
+    if (s.edit) {
+      data.points = s.edit.points.map((p) => ({ time: p.time, temperature: Number(p.temperature) }));
+    } else {
+      Object.assign(data, {
+        start: s.from, end: s.to === "00:00" ? "24:00" : s.to, temperature: String(s.temp),
       });
+    }
+    try {
+      const answer = await callPlanner(this._hass, "evohome_planner_propose", data);
       if (answer.changes?.length) s.proposal = answer;
       else s.result = { ok: tx.no_changes };
     } catch (err) {
-      s.result = { error: errorText(tx, err) };
+      // An older app or package does not know "points" and asks for from/to.
+      const old = s.edit && err instanceof PlannerError && err.code === "missing_field";
+      s.result = { error: old ? tx.needs_update : errorText(tx, err) };
     }
     s.busy = false;
     this._render();
@@ -732,6 +844,7 @@ class EvohomeScheduleCard extends HTMLElement {
       s.result = answer.ok
         ? { ok: tx.applied }
         : { error: `${tx.applied_problems}\n${(answer.problems || []).join("\n")}` };
+      if (answer.ok) s.edit = null;
     } catch (err) {
       s.result = { error: errorText(tx, err) };
     }
@@ -740,12 +853,15 @@ class EvohomeScheduleCard extends HTMLElement {
     await this._loadSchedule();
   }
 
-  _dayRow(lang, bar, label, { today = false, tag = "" } = {}) {
+  _dayRow(lang, bar, label, { today = false, tag = "", compare = null, edit = null, selected = false } = {}) {
     const now = today ? `<div class="now" style="left:${nowPercent()}%"></div>` : "";
-    return `<div class="day${today ? " today" : ""}">
+    const diffs = compare ? changedRanges(compare, bar).map(([a, b]) =>
+      `<div class="diff" style="left:${(a / 1440) * 100}%;width:${((b - a) / 1440) * 100}%"></div>`).join("") : "";
+    const classes = ["day", today && "today", edit !== null && "edit", selected && "selected"].filter(Boolean).join(" ");
+    return `<div class="${classes}"${edit !== null ? ` data-edit="${edit}"` : ""}>
         <span class="label">${esc(label)}</span>
-        <div class="bar" style="background:${barGradient(bar)}">${now}</div>
-        <span class="points">${tag ? `<span class="tag">${esc(tag)}</span> ` : ""}${esc(pointsText(lang, bar))}</span>
+        <div class="bar" style="background:${barGradient(bar)}">${ticksHtml(bar)}${diffs}${now}</div>
+        <span class="points">${tag ? `<span class="tag">${esc(tag)}</span> ` : ""}${pointsHtml(lang, bar, compare)}</span>
       </div>`;
   }
 
@@ -758,10 +874,11 @@ class EvohomeScheduleCard extends HTMLElement {
       before[day] = d.before;
       after[day] = d.after;
     }
-    const rows = Object.keys(change.days).map((day) => {
+    const rows = DAYS.filter((day) => change.days[day]).map((day) => {
       const i = DAYS.indexOf(day);
-      return this._dayRow(lang, dayBar(before, i), tx.day_short[i] ?? day, { tag: tx.before })
-        + this._dayRow(lang, dayBar(after, i), "", { tag: tx.after });
+      const old = dayBar(before, i);
+      return this._dayRow(lang, old, tx.day_short[i] ?? day, { tag: tx.before })
+        + this._dayRow(lang, dayBar(after, i), "", { tag: tx.after, compare: old });
     }).join("");
     const disabled = s.busy ? "disabled" : "";
     return `<div class="proposal">
@@ -773,6 +890,57 @@ class EvohomeScheduleCard extends HTMLElement {
           ${s.busy ? `<div class="spinner"></div><span class="hint">${esc(tx.applying)}</span>` : ""}
         </div>
       </div>`;
+  }
+
+  _chipsHtml(tx, chosen) {
+    const chips = tx.day_short.map((d, i) =>
+      `<button class="chip${chosen.includes(i) ? " on" : ""}" data-day="${i}">${esc(d)}</button>`).join("");
+    const quick = [["weekdays", [0, 1, 2, 3, 4]], ["weekend", [5, 6]], ["all_days", [0, 1, 2, 3, 4, 5, 6]]]
+      .map(([key, days]) => `<button class="chip quick" data-days="${days.join(",")}">${esc(tx[key])}</button>`).join("");
+    return `<div class="row"><span class="name">${esc(tx.days)}</span>${chips}${quick}</div>`;
+  }
+
+  _periodHint(tx, lang) {
+    const s = this._s;
+    return tx.period_hint.replace("{from}", s.from).replace("{to}", s.to)
+      .replace("{temp}", numberText(lang, s.temp));
+  }
+
+  _applyToText(tx) {
+    const days = this._s.edit.days.map((i) => tx.day_short[i]).join(", ");
+    return tx.apply_to.replace("{days}", days || "\u2014");
+  }
+
+  _periodForm(tx, lang) {
+    const s = this._s;
+    return `<div class="subtitle">${esc(tx.change_period)}</div>
+      ${this._chipsHtml(tx, s.days)}
+      <div class="row">
+        <span class="name">${esc(tx.from)}</span><input type="time" step="600" data-field="from" value="${esc(s.from)}">
+        <span>${esc(tx.to)}</span><input type="time" step="600" data-field="to" value="${esc(s.to)}">
+      </div>
+      <div class="row"><span class="name">${esc(tx.temperature)}</span>
+        <input type="number" min="5" max="35" step="0.5" data-field="temp" value="${esc(s.temp)}"> °C</div>
+      <div class="hint" data-hint="period">${esc(this._periodHint(tx, lang))}</div>`;
+  }
+
+  _dayForm(tx) {
+    const s = this._s;
+    const e = s.edit;
+    const disabled = s.busy ? "disabled" : "";
+    const rows = e.points.map((p, n) => `<div class="point">
+        <input type="time" step="600" data-point="${n}" data-part="time" value="${esc(p.time)}" ${disabled}>
+        <input type="number" min="5" max="35" step="0.5" data-point="${n}" data-part="temperature" value="${esc(p.temperature)}" ${disabled}> °C
+        <button class="icon" data-remove="${n}" title="${esc(tx.remove_point)}" aria-label="${esc(tx.remove_point)}" ${disabled}>✕</button>
+      </div>`).join("");
+    const full = e.points.length >= 6;
+    return `<div class="subhead"><span class="subtitle">${esc(tx.edit_day.replace("{day}", tx.day_long[e.day]))}</span>
+        <button class="second" data-action="close" ${disabled}>${esc(tx.close)}</button></div>
+      ${rows}
+      <div class="row"><button class="second" data-action="add" ${full || s.busy ? "disabled" : ""}>${esc(tx.add_point)}</button>
+        ${full ? `<span class="hint">${esc(tx.max_points)}</span>` : ""}</div>
+      ${this._chipsHtml(tx, e.days)}
+      <div class="hint" data-hint="apply-to">${esc(this._applyToText(tx))}</div>`;
   }
 
   _render() {
@@ -800,28 +968,17 @@ class EvohomeScheduleCard extends HTMLElement {
       body = `<div class="error">${esc(s.error || tx.no_zones)}</div>`;
     } else {
       const today = todayIndex();
-      const week = DAYS.map((d, i) =>
-        this._dayRow(lang, dayBar(s.schedule, i), tx.day_short[i], { today: i === today })).join("");
-      const chips = tx.day_short.map((d, i) =>
-        `<button class="chip${s.days.includes(i) ? " on" : ""}" data-day="${i}">${esc(d)}</button>`).join("");
-      const quick = [["weekdays", [0, 1, 2, 3, 4]], ["weekend", [5, 6]], ["all_days", [0, 1, 2, 3, 4, 5, 6]]]
-        .map(([key, days]) => `<button class="chip quick" data-days="${days.join(",")}">${esc(tx[key])}</button>`).join("");
+      const week = DAYS.map((d, i) => this._dayRow(lang, dayBar(s.schedule, i), tx.day_short[i],
+        { today: i === today, edit: i, selected: s.edit?.day === i })).join("");
       const result = s.result?.error ? `<div class="error">${esc(s.result.error)}</div>`
         : s.result?.ok ? `<div class="ok">${esc(s.result.ok)}</div>` : "";
       const action = s.proposal ? this._proposalHtml(tx, lang) : `<div class="buttons">
           <button class="main" data-action="propose" ${disabled}>${esc(tx.propose)}</button>
           ${s.busy ? `<div class="spinner"></div>` : ""}</div>`;
       body = `${week}
+        <div class="hint">${esc(tx.edit_hint)}</div>
         <div class="form">
-          <div class="subtitle">${esc(tx.change_period)}</div>
-          <div class="row"><span class="name">${esc(tx.days)}</span>${chips}${quick}</div>
-          <div class="row">
-            <span class="name">${esc(tx.from)}</span><input type="time" step="600" data-field="from" value="${esc(s.from)}">
-            <span>${esc(tx.to)}</span><input type="time" step="600" data-field="to" value="${esc(s.to)}">
-          </div>
-          <div class="row"><span class="name">${esc(tx.temperature)}</span>
-            <input type="number" min="5" max="35" step="0.5" data-field="temp" value="${esc(s.temp)}"> °C</div>
-          <div class="hint">${esc(tx.midnight_hint)}</div>
+          ${s.edit ? this._dayForm(tx) : this._periodForm(tx, lang)}
           ${action}
           ${result}
         </div>`;
@@ -834,19 +991,40 @@ class EvohomeScheduleCard extends HTMLElement {
 
   _click(e) {
     const s = this._s;
+    if (s.busy) return;
+    const row = e.target.closest("[data-edit]");
+    if (row) {
+      this._openEditor(Number(row.dataset.edit));
+      this._render();
+      return;
+    }
     const button = e.target.closest("button");
-    if (!button || s.busy) return;
-    const { day, days, action } = button.dataset;
+    if (!button) return;
+    const { day, days, action, remove } = button.dataset;
     if (action === "propose") return this._propose();
     if (action === "apply") return this._apply();
+    const target = s.edit || s;  // whose days the chips change
     if (action === "cancel") {
       s.proposal = null;  // the app forgets it after 30 minutes
+    } else if (action === "close") {
+      s.edit = null;
+      s.proposal = null;
+      s.result = null;
+    } else if (action === "add") {
+      const last = s.edit.points[s.edit.points.length - 1];
+      const minute = last ? Math.min(toMinutes(last.time) + 60, 1430) : 420;
+      const time = `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
+      s.edit.points.push({ time, temperature: last ? last.temperature : 20 });
+      s.proposal = null;
+    } else if (remove !== undefined) {
+      s.edit.points.splice(Number(remove), 1);
+      s.proposal = null;
     } else if (day !== undefined) {
       const i = Number(day);
-      s.days = s.days.includes(i) ? s.days.filter((d) => d !== i) : [...s.days, i].sort();
+      target.days = target.days.includes(i) ? target.days.filter((d) => d !== i) : [...target.days, i].sort();
       s.proposal = null;
     } else if (days !== undefined) {
-      s.days = days.split(",").map(Number);
+      target.days = days.split(",").map(Number);
       s.proposal = null;
     } else {
       return;
@@ -856,16 +1034,24 @@ class EvohomeScheduleCard extends HTMLElement {
 
   _change(e) {
     const s = this._s;
-    const field = e.target.dataset?.field;
-    if (!field) return;
+    const { field, point, part } = e.target.dataset || {};
+    if (!field && point === undefined) return;
     s.result = null;
     if (field === "zone") {
       s.zone = e.target.value;
       s.proposal = null;
+      s.edit = null;
       this._loadSchedule();
       return;
     }
-    s[field] = field === "temp" ? Number(e.target.value) : e.target.value;
+    if (point !== undefined) {
+      const p = s.edit?.points[Number(point)];
+      if (p) p[part] = part === "temperature" ? Number(e.target.value) : e.target.value;
+    } else {
+      s[field] = field === "temp" ? Number(e.target.value) : e.target.value;
+      const hint = this.shadowRoot.querySelector('[data-hint="period"]');
+      if (hint) hint.textContent = this._periodHint(this._tx, languageOf(this._config, this._hass));
+    }
     // A changed form makes an open proposal outdated.
     if (s.proposal) {
       s.proposal = null;

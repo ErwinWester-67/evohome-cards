@@ -42,19 +42,50 @@ Without the app the card simply leaves these out.
 ## Weekly schedule and log
 
 These two cards need the [Evohome Planner](https://github.com/ErwinWester-67/HA-Evohome)
-app (0.7.0 or newer) **and its package** in Home Assistant: in the app, go to
+app **and its package** in Home Assistant: in the app, go to
 **Settings → Scripts**, download the package and install it as described
-there. Had the package already from an older app version? Download it again
-and restart Home Assistant. The cards talk to the app through the package's
-REST commands, so they also work in the companion app.
+there. For the day editor you need app **0.8.0 or newer**; had the package
+already from an older app version? Download it again and restart Home
+Assistant. The cards talk to the app through the package's REST commands, so
+they also work in the companion app.
 
-- **Evohome weekly schedule** (`custom:evohome-schedule-card`): choose a zone
-  and see its seven days as coloured bars with the times. Below it, change a
-  period: days, from, to and temperature → **Propose**. The card shows the day
-  before and after; only **Apply** writes it to evohome (after a backup in the
-  app; this often takes 20 to 40 seconds). **Cancel** drops the proposal.
-- **Evohome log** (`custom:evohome-log-card`): what the guard did, newest
-  first. It refreshes every minute and when the guard changes something.
+*The pictures below are mock-ups with example data.*
+
+### Evohome weekly schedule
+
+`custom:evohome-schedule-card`: choose a zone and see its seven days as
+coloured bars with the times. A thin line marks every switchpoint, also where
+the colour hardly changes.
+
+![Weekly schedule](docs/images/schedule.png)
+
+**Change a period:** choose days, from, to and temperature → **Propose**.
+From 10:00 to 12:00 it will be 19°; after that the old schedule applies again.
+The card shows each day before (NOW) and after (NEW): the changed part of the
+bar is framed and new switchpoints are **bold**. Only **Apply** writes it to
+evohome (after a backup in the app; this often takes 20 to 40 seconds).
+**Cancel** drops the proposal.
+
+![A proposal: before and after](docs/images/proposal.png)
+
+**Edit the switchpoints of a day:** click a day. You get its switchpoints:
+change a time or temperature, remove a point with **✕**, or add one with
+**+ Point** (at most 6 per day). With the day chips you choose the days that
+get these points; the line below the chips names them. Days that are not
+selected stay as they are. Then **Propose** and **Apply** as above.
+
+![The day editor with a proposal for three days](docs/images/day-editor.png)
+
+### Evohome log
+
+`custom:evohome-log-card`: what the guard did and every applied schedule
+change, newest first. Warnings are shown in orange. It refreshes every minute
+and when something changes. The app keeps the last 100 lines, also after a
+restart.
+
+![Log](docs/images/log.png)
+
+### Options and examples
 
 | Option | Card | Default | Meaning |
 |---|---|---|---|
@@ -63,14 +94,37 @@ REST commands, so they also work in the companion app.
 | `max_items` | log | `15` | Number of lines |
 | `language` | both | `auto` | `auto` follows Home Assistant; or `nl`, `en` |
 
+The weekly schedule with a drop-down list of all zones:
+
 ```yaml
 type: custom:evohome-schedule-card
 ```
 
+Always the same zone, with its own title:
+
+```yaml
+type: custom:evohome-schedule-card
+zone: climate.living_room
+title: Living room
+```
+
+Always in Dutch, whatever the language of Home Assistant:
+
+```yaml
+type: custom:evohome-schedule-card
+language: nl
+```
+
+A short log of 5 lines:
+
 ```yaml
 type: custom:evohome-log-card
-max_items: 10
+title: What happened
+max_items: 5
 ```
+
+Tiles, schedule and log side by side in one tab: see
+[examples/dashboard.yaml](examples/dashboard.yaml).
 
 ## Installation
 
@@ -90,7 +144,8 @@ Updates then appear in the Marketplace by themselves.
 > Resources** and, in the URL of this card, change only the file name
 > `evohome-zone-card.js` into `evohome-cards.js`. Leave the part after it
 > (`?v=…`) as it is: HACS updates it itself. After updating, the URL ends in
-> `evohome-cards.js?v=…-v0.4.0`. Your existing tiles keep working.
+> `evohome-cards.js?v=…-v` followed by the new version. Your existing tiles
+> keep working.
 
 ### By hand
 
@@ -99,7 +154,7 @@ Updates then appear in the Marketplace by themselves.
    Server or Samba app. If you have to create `www`, restart Home Assistant
    once afterwards.
 2. Go to **Settings → Dashboards → ⋮ → Resources → Add resource**:
-   URL `/local/evohome-cards.js?v=0.4.0`, type **JavaScript module**.
+   URL `/local/evohome-cards.js?v=0.5.0`, type **JavaScript module**.
    No **Resources**? Turn on **Advanced mode** in your user profile.
 3. Reload the page (Ctrl+F5).
 
@@ -128,6 +183,28 @@ entity: climate.living_room
 
 A tab with tiles, the weekly schedule and the log: see
 [examples/dashboard.yaml](examples/dashboard.yaml).
+
+## Cards do not appear
+
+After an update the cards are missing from **Add card**, or a dashboard shows
+*Custom element doesn't exist*. Usually the browser or the app still has an
+old copy, or remembers that the file was not there for a moment during the
+update.
+
+How to recognise it: press **F12** (in the Edge or Chrome app too) and open
+**Console**. A red line *Failed to load Lovelace resource …
+evohome-cards.js … 404* means a cached error. A good start shows
+`EVOHOME-CARDS` with the version.
+
+- **Browser or desktop app:** in DevTools (F12) open **Network**, tick
+  **Disable cache** and press **Ctrl+F5**. Once the cards are back, untick it
+  again. Still missing? **Application → Storage → Clear site data**, then
+  reload (you may have to log in again).
+- **Companion app (phone):** Settings → Companion app → **Troubleshooting**
+  (Android) or **Debugging** (iPhone) → **Reset frontend cache**, then
+  restart the app.
+- Check under **Settings → Dashboards → ⋮ → Resources** that there is exactly
+  one line with `evohome-cards.js`, type **JavaScript module**.
 
 ## Feedback
 

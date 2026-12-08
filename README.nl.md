@@ -42,21 +42,51 @@ Zonder de app laat de kaart dit gewoon weg.
 ## Weekschema en logboek
 
 Deze twee kaarten hebben de app [Evohome Planner](https://github.com/ErwinWester-67/HA-Evohome)
-(0.7.0 of nieuwer) nodig **en het package ervan** in Home Assistant: ga in de
-app naar **Instellingen → Scripts**, download het package en installeer het
-zoals daar beschreven. Had je het package al van een oudere versie? Download
-het dan opnieuw en herstart Home Assistant. De kaarten praten via de
-REST-commando's van het package met de app, dus ze werken ook in de
-Home Assistant-app op je telefoon.
+nodig **en het package ervan** in Home Assistant: ga in de app naar
+**Instellingen → Scripts**, download het package en installeer het zoals daar
+beschreven. Voor de dag-editor heb je app **0.8.0 of nieuwer** nodig; had je
+het package al van een oudere versie? Download het dan opnieuw en herstart
+Home Assistant. De kaarten praten via de REST-commando's van het package met
+de app, dus ze werken ook in de Home Assistant-app op je telefoon.
 
-- **Evohome weekly schedule** (`custom:evohome-schedule-card`): kies een zone
-  en zie de zeven dagen als gekleurde balken met de tijden. Daaronder wijzig
-  je een periode: dagen, van, tot en temperatuur → **Voorstel**. De kaart
-  toont de dag ervoor en erna; pas **Toepassen** schrijft het naar evohome (na
-  een back-up in de app; dat duurt vaak 20 tot 40 seconden). **Annuleren**
-  laat het voorstel vallen.
-- **Evohome log** (`custom:evohome-log-card`): wat de bewaker deed, nieuwste
-  bovenaan. Ververst elke minuut en zodra de bewaker iets verandert.
+*De afbeeldingen hieronder zijn mock-ups met voorbeeldgegevens, in het Engels.*
+
+### Evohome weekly schedule (weekschema)
+
+`custom:evohome-schedule-card`: kies een zone en zie de zeven dagen als
+gekleurde balken met de tijden. Een dun streepje markeert elk schakelpunt, ook
+waar de kleur nauwelijks verandert.
+
+![Weekschema](docs/images/schedule.png)
+
+**Periode wijzigen:** kies dagen, van, tot en temperatuur → **Voorstel**. Van
+10:00 tot 12:00 wordt het 19°; daarna geldt weer het oude schema. De kaart
+toont per dag vóór (NU) en na (NIEUW): het gewijzigde stuk van de balk heeft
+een kader en nieuwe schakelpunten staan **vet**. Pas **Toepassen** schrijft het
+naar evohome (na een back-up in de app; dat duurt vaak 20 tot 40 seconden).
+**Annuleren** laat het voorstel vallen.
+
+![Een voorstel: vóór en na](docs/images/proposal.png)
+
+**Schakelpunten van een dag bewerken:** klik op een dag. Je krijgt de
+schakelpunten van die dag: pas een tijd of temperatuur aan, verwijder een punt
+met **✕** of voeg er een toe met **+ Punt** (hoogstens 6 per dag). Met de
+dag-chips kies je de dagen die deze punten krijgen; de regel onder de chips
+noemt ze. Dagen die niet aan staan blijven zoals ze zijn. Daarna **Voorstel**
+en **Toepassen** zoals hierboven.
+
+![De dag-editor met een voorstel voor drie dagen](docs/images/day-editor.png)
+
+### Evohome log (logboek)
+
+`custom:evohome-log-card`: wat de bewaker deed en elke toegepaste
+schemawijziging, nieuwste bovenaan. Waarschuwingen staan in oranje. Ververst
+elke minuut en zodra er iets verandert. De app bewaart de laatste 100 regels,
+ook na een herstart.
+
+![Logboek](docs/images/log.png)
+
+### Opties en voorbeelden
 
 | Optie | Kaart | Standaard | Betekenis |
 |---|---|---|---|
@@ -65,14 +95,37 @@ Home Assistant-app op je telefoon.
 | `max_items` | logboek | `15` | Aantal regels |
 | `language` | beide | `auto` | `auto` volgt Home Assistant; of `nl`, `en` |
 
+Het weekschema met een keuzelijst van alle zones:
+
 ```yaml
 type: custom:evohome-schedule-card
 ```
 
+Altijd dezelfde zone, met een eigen titel:
+
+```yaml
+type: custom:evohome-schedule-card
+zone: climate.woonkamer
+title: Woonkamer
+```
+
+Altijd in het Engels, ongeacht de taal van Home Assistant:
+
+```yaml
+type: custom:evohome-schedule-card
+language: en
+```
+
+Een kort logboek van 5 regels:
+
 ```yaml
 type: custom:evohome-log-card
-max_items: 10
+title: Wat er gebeurde
+max_items: 5
 ```
+
+Tegels, weekschema en logboek naast elkaar in één tab: zie
+[examples/dashboard.yaml](examples/dashboard.yaml).
 
 ## Installeren
 
@@ -92,7 +145,8 @@ Updates verschijnen daarna vanzelf in de Marketplace.
 > Resources** en verander in de URL van deze kaart alleen de bestandsnaam
 > `evohome-zone-card.js` in `evohome-cards.js`. Laat het deel erachter
 > (`?v=…`) staan: dat past HACS zelf aan. Na de update eindigt de URL op
-> `evohome-cards.js?v=…-v0.4.0`. Je bestaande tegels blijven werken.
+> `evohome-cards.js?v=…-v` met daarachter de nieuwe versie. Je bestaande
+> tegels blijven werken.
 
 ### Met de hand
 
@@ -101,7 +155,7 @@ Updates verschijnen daarna vanzelf in de Marketplace.
    Studio Code Server of Samba. Moest je `www` aanmaken, herstart Home
    Assistant dan één keer.
 2. Ga naar **Settings → Dashboards → ⋮ → Resources → Add resource**:
-   URL `/local/evohome-cards.js?v=0.4.0`, type **JavaScript module**.
+   URL `/local/evohome-cards.js?v=0.5.0`, type **JavaScript module**.
    Geen **Resources**? Zet **Advanced mode** aan in je gebruikersprofiel.
 3. Herlaad de pagina (Ctrl+F5).
 
@@ -130,6 +184,28 @@ entity: climate.woonkamer
 
 Een tab met tegels, weekschema en logboek: zie
 [examples/dashboard.yaml](examples/dashboard.yaml).
+
+## Kaarten verschijnen niet
+
+Na een update ontbreken de kaarten bij **Add card**, of een dashboard toont
+*Custom element doesn't exist*. Meestal heeft de browser of de app nog een
+oude kopie, of onthoudt hij dat het bestand tijdens de update even niet
+bestond.
+
+Zo herken je het: druk op **F12** (ook in de Edge- of Chrome-app) en open
+**Console**. Een rode regel *Failed to load Lovelace resource …
+evohome-cards.js … 404* betekent een onthouden fout. Gaat het goed, dan zie je
+`EVOHOME-CARDS` met de versie.
+
+- **Browser of desktop-app:** open in DevTools (F12) **Network**, vink
+  **Disable cache** aan en druk op **Ctrl+F5**. Zijn de kaarten terug, vink
+  het dan weer uit. Nog steeds weg? **Application → Storage → Clear site
+  data** en herlaad (mogelijk moet je opnieuw inloggen).
+- **Home Assistant-app (telefoon):** Instellingen → Companion app →
+  **Problemen oplossen** (Android) of **Debugging** (iPhone) → **Reset
+  frontend cache**, en start de app opnieuw.
+- Kijk bij **Settings → Dashboards → ⋮ → Resources** of er precies één regel
+  met `evohome-cards.js` staat, type **JavaScript module**.
 
 ## Feedback
 

@@ -2,10 +2,13 @@
 # Paste the cards into a dashboard (Edit dashboard → Add card → Manual), or
 # build them with the visual editor: Add card → search for "Evohome".
 #
-# The weekly schedule and log need the Evohome Planner app (0.7.0 or newer)
-# and its package; the zone tiles work without it.
+# The weekly schedule and log need the Evohome Planner app (0.8.0 or newer
+# for the day editor) and its package; the zone tiles work without it.
+#
+# Three columns on a wide screen (tiles, schedule, log); on a phone they are
+# shown one below the other.
 type: grid
-columns: 1
+columns: 3
 square: false
 cards:
   # A column of tiles.
@@ -30,5 +33,7 @@ cards:
   # - type: custom:evohome-schedule-card
   #   zone: climate.living_room
   #   title: Living room
+  # Or always in the same language, whatever Home Assistant's language is:
+  #   language: nl
   - type: custom:evohome-log-card
     max_items: 10

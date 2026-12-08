@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.5.0
+
+- Weekly schedule: **edit the switchpoints of a day**. Click a day, change,
+  remove (✕) or add (+ Point) switchpoints, choose with the day chips which
+  days get them, then Propose and Apply. Needs Evohome Planner **0.8.0** and
+  its package downloaded again.
+- Weekly schedule: a thin line at every switchpoint, so points show even
+  where the colour hardly changes (20° next to 21°). In a proposal the
+  changed part of the bar is framed and new switchpoints are bold.
+- "Change a period" explains what it does: "From 07:00 to 09:00 it will be
+  20°; after that the old schedule applies again."
+- Log: shows applied schedule changes (Evohome Planner 0.8.0), translated.
+- README: pictures of the cards (mock-ups), more examples, and "Cards do not
+  appear" for when the browser or app keeps an old copy after an update.
+
 ## 0.4.0
 
 - New: **Evohome weekly schedule** (`custom:evohome-schedule-card`): the week
