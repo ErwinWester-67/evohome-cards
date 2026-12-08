@@ -18,7 +18,7 @@
  * https://github.com/ErwinWester-67/evohome-cards  (GPL-3.0)
  */
 
-const CARD_VERSION = "0.5.0";
+const CARD_VERSION = "0.5.1";
 
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 const SHORT_DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
@@ -116,6 +116,7 @@ const TEXT = {
       act_set_failed: "override zetten mislukt: {error}",
       act_schedule_changed: "weekschema gewijzigd ({days}); back-up {backup}",
       act_schedule_not_written: "weekschema niet gewijzigd: {error}",
+      act_backup_restored: "back-up van {restored} teruggezet ({days}); vooraf back-up {backup}",
       // parts of those lines
       changed_meanwhile: "{zone}: intussen gewijzigd, niet geschreven",
       write_failed: "{zone}: schrijven mislukt ({error})",

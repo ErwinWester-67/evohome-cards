@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1
+
+- Log: a restored backup has its own line, in Dutch too: "back-up van
+  2026-12-08 18:40 teruggezet (dinsdag, woensdag); vooraf back-up …".
+  Needs Evohome Planner 0.8.1; without it the card shows the English line.
+
 ## 0.5.0
 
 - Weekly schedule: **edit the switchpoints of a day**. Click a day, change,
