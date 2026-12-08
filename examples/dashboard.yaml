@@ -1,17 +1,34 @@
-# A column of evohome tiles. Paste into a dashboard (Edit dashboard → Add card →
-# Manual) or build it with the visual editor: Add card → "Evohome zone".
+# A dashboard tab for evohome: the zone tiles, the weekly schedule and the log.
+# Paste the cards into a dashboard (Edit dashboard → Add card → Manual), or
+# build them with the visual editor: Add card → search for "Evohome".
+#
+# The weekly schedule and log need the Evohome Planner app (0.7.0 or newer)
+# and its package; the zone tiles work without it.
 type: grid
 columns: 1
 square: false
 cards:
-  - type: custom:evohome-zone-card
-    entity: climate.living_room
-  - type: custom:evohome-zone-card
-    entity: climate.kitchen
-  - type: custom:evohome-zone-card
-    entity: climate.hall
-    name: Hall
-  - type: custom:evohome-zone-card
-    entity: climate.bedroom_1
-    show_bar: false        # options: show_info, show_guard, show_bar (true/false)
-    language: en           # auto (default), nl or en
+  # A column of tiles.
+  - type: grid
+    columns: 1
+    square: false
+    cards:
+      - type: custom:evohome-zone-card
+        entity: climate.living_room
+      - type: custom:evohome-zone-card
+        entity: climate.kitchen
+      - type: custom:evohome-zone-card
+        entity: climate.hall
+        name: Hall
+      - type: custom:evohome-zone-card
+        entity: climate.bedroom_1
+        show_bar: false        # options: show_info, show_guard, show_bar (true/false)
+        language: en           # auto (default), nl or en
+  # The weekly schedule; without "zone" you choose the zone in the card.
+  - type: custom:evohome-schedule-card
+  # Or always the same zone:
+  # - type: custom:evohome-schedule-card
+  #   zone: climate.living_room
+  #   title: Living room
+  - type: custom:evohome-log-card
+    max_items: 10

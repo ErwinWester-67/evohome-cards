@@ -1,9 +1,18 @@
-# Evohome Zone Card
+# Evohome Cards
 
 *English: [README.md](README.md)*
 
-Een dashboardkaart voor Home Assistant die een evohome-zone in één oogopslag
-laat zien: de gemeten en de ingestelde temperatuur op een kleurverloop (blauw
+Dashboardkaarten voor Home Assistant en evohome:
+
+- **Evohome zone**: een tegel per zone (hieronder). Heeft alleen de eigen
+  evohome-integratie van Home Assistant nodig.
+- **Evohome weekly schedule** en **Evohome log**: het weekschema en het
+  logboek van de app [Evohome Planner](https://github.com/ErwinWester-67/HA-Evohome),
+  in een dashboardtab (zie [verderop](#weekschema-en-logboek)).
+
+## Evohome zone
+
+Een tegel die een evohome-zone in één oogopslag laat zien: de gemeten en de ingestelde temperatuur op een kleurverloop (blauw
 is koud, rood is warm), en een kleine regel met wat er straks gebeurt.
 
 ![Evohome-tegels](docs/images/tiles.png)
@@ -16,7 +25,7 @@ is koud, rood is warm), en een kleine regel met wat er straks gebeurt.
 De kaart werkt met de eigen **evohome**-integratie van Home Assistant. Je hebt
 verder niets nodig: geen andere kaarten en geen extra integraties.
 
-## Met Evohome Planner (optioneel)
+### Met Evohome Planner (optioneel)
 
 Heb je de app [Evohome Planner](https://github.com/ErwinWester-67/HA-Evohome)
 geïnstalleerd, dan laat de kaart meer zien:
@@ -30,6 +39,41 @@ geïnstalleerd, dan laat de kaart meer zien:
 
 Zonder de app laat de kaart dit gewoon weg.
 
+## Weekschema en logboek
+
+Deze twee kaarten hebben de app [Evohome Planner](https://github.com/ErwinWester-67/HA-Evohome)
+(0.7.0 of nieuwer) nodig **en het package ervan** in Home Assistant: ga in de
+app naar **Instellingen → Scripts**, download het package en installeer het
+zoals daar beschreven. Had je het package al van een oudere versie? Download
+het dan opnieuw en herstart Home Assistant. De kaarten praten via de
+REST-commando's van het package met de app, dus ze werken ook in de
+Home Assistant-app op je telefoon.
+
+- **Evohome weekly schedule** (`custom:evohome-schedule-card`): kies een zone
+  en zie de zeven dagen als gekleurde balken met de tijden. Daaronder wijzig
+  je een periode: dagen, van, tot en temperatuur → **Voorstel**. De kaart
+  toont de dag ervoor en erna; pas **Toepassen** schrijft het naar evohome (na
+  een back-up in de app; dat duurt vaak 20 tot 40 seconden). **Annuleren**
+  laat het voorstel vallen.
+- **Evohome log** (`custom:evohome-log-card`): wat de bewaker deed, nieuwste
+  bovenaan. Ververst elke minuut en zodra de bewaker iets verandert.
+
+| Optie | Kaart | Standaard | Betekenis |
+|---|---|---|---|
+| `title` | beide | "Weekschema" / "Logboek" | Titel van de kaart |
+| `zone` | weekschema | keuzelijst | Een vaste zone: naam of `climate`-entiteit |
+| `max_items` | logboek | `15` | Aantal regels |
+| `language` | beide | `auto` | `auto` volgt Home Assistant; of `nl`, `en` |
+
+```yaml
+type: custom:evohome-schedule-card
+```
+
+```yaml
+type: custom:evohome-log-card
+max_items: 10
+```
+
 ## Installeren
 
 ### Via de Marketplace
@@ -38,28 +82,34 @@ Zonder de app laat de kaart dit gewoon weg.
 2. Voeg deze repository toe als eigen repository:
    `https://github.com/ErwinWester-67/evohome-cards`, type **Dashboard**.
    Daarvoor moet je GitHub-account gekoppeld zijn.
-3. Open **Evohome Zone Card** en download hem.
+3. Open **Evohome Cards** en download het.
 4. Herlaad de pagina (Ctrl+F5, of trek omlaag in de app).
 
 Updates verschijnen daarna vanzelf in de Marketplace.
 
+> **Bijwerken vanaf 0.3.x:** het bestand heet nu `evohome-cards.js` (er staan
+> alle kaarten in). Kijk na de update bij **Settings → Dashboards → ⋮ →
+> Resources**: de URL moet eindigen op `evohome-cards.js`. Eindigt hij nog op
+> `evohome-zone-card.js`? Pas hem dan aan, of verwijder de resource en
+> download de kaarten opnieuw. Je bestaande tegels blijven werken.
+
 ### Met de hand
 
-1. Kopieer `evohome-zone-card.js` naar de map `www` in je
+1. Kopieer `evohome-cards.js` naar de map `www` in je
    Home Assistant-configuratiemap (`/config/www/`), bijvoorbeeld met de app
    Studio Code Server of Samba. Moest je `www` aanmaken, herstart Home
    Assistant dan één keer.
 2. Ga naar **Settings → Dashboards → ⋮ → Resources → Add resource**:
-   URL `/local/evohome-zone-card.js?v=0.3.0`, type **JavaScript module**.
+   URL `/local/evohome-cards.js?v=0.4.0`, type **JavaScript module**.
    Geen **Resources**? Zet **Advanced mode** aan in je gebruikersprofiel.
 3. Herlaad de pagina (Ctrl+F5).
 
 Bij een update vervang je het bestand en verhoog je het nummer achter `?v=`.
 
-## Een tegel toevoegen
+## Een kaart toevoegen
 
-**Edit dashboard → Add card**, zoek op **Evohome zone** en kies een zone. Alle
-opties stel je in de editor in:
+**Edit dashboard → Add card**, zoek op **Evohome** en kies een kaart. Alle
+opties stel je in de editor in. Voor de zonetegel:
 
 | Optie | Standaard | Betekenis |
 |---|---|---|
@@ -77,7 +127,8 @@ type: custom:evohome-zone-card
 entity: climate.woonkamer
 ```
 
-Een kolom met tegels: zie [examples/dashboard.yaml](examples/dashboard.yaml).
+Een tab met tegels, weekschema en logboek: zie
+[examples/dashboard.yaml](examples/dashboard.yaml).
 
 ## Feedback
 
