@@ -59,7 +59,8 @@ the colour hardly changes.
 
 ![Weekly schedule](docs/images/schedule.png)
 
-**Change a period:** choose days, from, to and temperature → **Propose**.
+**Change a period** (folded at the start; click it to open): choose days,
+from, to and temperature → **Propose**.
 From 10:00 to 12:00 it will be 19°; after that the old schedule applies again.
 The card shows each day before (NOW) and after (NEW): the changed part of the
 bar is framed and new switchpoints are **bold**. Only **Apply** writes it to

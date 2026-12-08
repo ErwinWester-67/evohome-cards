@@ -5,6 +5,8 @@
 - Log: a restored backup has its own line, in Dutch too: "back-up van
   2026-12-08 18:40 teruggezet (dinsdag, woensdag); vooraf back-up …".
   Needs Evohome Planner 0.8.1; without it the card shows the English line.
+- Weekly schedule: "Change a period" is folded at the start; click it to
+  open or close it. Clicking a day still opens the day editor directly.
 
 ## 0.5.0
 

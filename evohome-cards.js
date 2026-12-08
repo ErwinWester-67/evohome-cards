@@ -677,6 +677,8 @@ const PANEL_STYLE = `<style>
                        cursor: pointer; padding: 2px 6px; font-size: 15px; }
   .point button.icon:hover { color: var(--error-color, #db4437); }
   .subhead { display: flex; align-items: center; justify-content: space-between; }
+  button.toggle { font: inherit; font-size: 15px; font-weight: 500; background: none; border: none; padding: 0;
+                  color: var(--primary-text-color); cursor: pointer; }
   .form { border-top: 1px solid var(--divider-color); margin-top: 12px; padding-top: 10px; }
   .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }
   .row > .name { min-width: 90px; font-size: 13px; }
@@ -726,6 +728,7 @@ class EvohomeScheduleCard extends HTMLElement {
       days: [0, 1, 2, 3, 4], from: "07:00", to: "09:00", temp: 20,
       // The day editor: {day, days, points: [{time, temperature}]}; null = the period form.
       edit: null,
+      open: false,  // the period form starts folded
       proposal: null, busy: false, result: null,
     };
     if (this._hass) this._start();
@@ -914,7 +917,11 @@ class EvohomeScheduleCard extends HTMLElement {
 
   _periodForm(tx, lang) {
     const s = this._s;
-    return `<div class="subtitle">${esc(tx.change_period)}</div>
+    // Folded, unless a proposal is open or being applied.
+    const open = s.open || s.proposal || s.busy;
+    const head = `<button class="toggle" data-action="toggle" aria-expanded="${open ? "true" : "false"}">${open ? "▾" : "▸"} ${esc(tx.change_period)}</button>`;
+    if (!open) return head;
+    return `${head}
       ${this._chipsHtml(tx, s.days)}
       <div class="row">
         <span class="name">${esc(tx.from)}</span><input type="time" step="600" data-field="from" value="${esc(s.from)}">
@@ -973,7 +980,8 @@ class EvohomeScheduleCard extends HTMLElement {
         { today: i === today, edit: i, selected: s.edit?.day === i })).join("");
       const result = s.result?.error ? `<div class="error">${esc(s.result.error)}</div>`
         : s.result?.ok ? `<div class="ok">${esc(s.result.ok)}</div>` : "";
-      const action = s.proposal ? this._proposalHtml(tx, lang) : `<div class="buttons">
+      const folded = !s.edit && !s.open && !s.proposal && !s.busy;
+      const action = folded ? "" : s.proposal ? this._proposalHtml(tx, lang) : `<div class="buttons">
           <button class="main" data-action="propose" ${disabled}>${esc(tx.propose)}</button>
           ${s.busy ? `<div class="spinner"></div>` : ""}</div>`;
       body = `${week}
@@ -1007,8 +1015,11 @@ class EvohomeScheduleCard extends HTMLElement {
     const target = s.edit || s;  // whose days the chips change
     if (action === "cancel") {
       s.proposal = null;  // the app forgets it after 30 minutes
+    } else if (action === "toggle") {
+      s.open = !s.open;
     } else if (action === "close") {
       s.edit = null;
+      s.open = false;
       s.proposal = null;
       s.result = null;
     } else if (action === "add") {

@@ -59,7 +59,8 @@ waar de kleur nauwelijks verandert.
 
 ![Weekschema](docs/images/schedule.png)
 
-**Periode wijzigen:** kies dagen, van, tot en temperatuur → **Voorstel**. Van
+**Periode wijzigen** (begint ingeklapt; klik erop om het te openen): kies
+dagen, van, tot en temperatuur → **Voorstel**. Van
 10:00 tot 12:00 wordt het 19°; daarna geldt weer het oude schema. De kaart
 toont per dag vóór (NU) en na (NIEUW): het gewijzigde stuk van de balk heeft
 een kader en nieuwe schakelpunten staan **vet**. Pas **Toepassen** schrijft het
