@@ -88,10 +88,11 @@ max_items: 10
 Updates verschijnen daarna vanzelf in de Marketplace.
 
 > **Bijwerken vanaf 0.3.x:** het bestand heet nu `evohome-cards.js` (er staan
-> alle kaarten in). Kijk na de update bij **Settings → Dashboards → ⋮ →
-> Resources**: de URL moet eindigen op `evohome-cards.js`. Eindigt hij nog op
-> `evohome-zone-card.js`? Pas hem dan aan, of verwijder de resource en
-> download de kaarten opnieuw. Je bestaande tegels blijven werken.
+> alle kaarten in). Ga **vóór de update** naar **Settings → Dashboards → ⋮ →
+> Resources** en verander in de URL van deze kaart alleen de bestandsnaam
+> `evohome-zone-card.js` in `evohome-cards.js`. Laat het deel erachter
+> (`?v=…`) staan: dat past HACS zelf aan. Na de update eindigt de URL op
+> `evohome-cards.js?v=…-v0.4.0`. Je bestaande tegels blijven werken.
 
 ### Met de hand
 

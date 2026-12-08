@@ -86,10 +86,11 @@ max_items: 10
 Updates then appear in the Marketplace by themselves.
 
 > **Updating from 0.3.x:** the file is now called `evohome-cards.js` (it holds
-> all cards). After the update, check **Settings → Dashboards → ⋮ →
-> Resources**: the URL should end in `evohome-cards.js`. Does it still end in
-> `evohome-zone-card.js`? Change it, or remove the resource and download the
-> cards again. Your existing tiles keep working.
+> all cards). **Before updating**, go to **Settings → Dashboards → ⋮ →
+> Resources** and, in the URL of this card, change only the file name
+> `evohome-zone-card.js` into `evohome-cards.js`. Leave the part after it
+> (`?v=…`) as it is: HACS updates it itself. After updating, the URL ends in
+> `evohome-cards.js?v=…-v0.4.0`. Your existing tiles keep working.
 
 ### By hand
 
