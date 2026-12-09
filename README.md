@@ -44,43 +44,50 @@ Without the app the card simply leaves these out.
 These two cards need the [Evohome Planner](https://github.com/ErwinWester-67/HA-Evohome)
 app **and its package** in Home Assistant: in the app, go to
 **Settings → Scripts**, download the package and install it as described
-there. For the day editor you need app **0.8.0 or newer**; had the package
-already from an older app version? Download it again and restart Home
-Assistant. The cards talk to the app through the package's REST commands, so
+there. For the day editor you need app **0.8.0 or newer**, for copying a
+zone **0.9.0 or newer**; had the package already from an older app version?
+Download it again and restart Home Assistant. The cards talk to the app through the package's REST commands, so
 they also work in the companion app.
 
 *The pictures below are mock-ups with example data.*
 
 ### Evohome weekly schedule
 
-`custom:evohome-schedule-card`: choose a zone and see its seven days as
-coloured bars with the times. A thin line marks every switchpoint, also where
+`custom:evohome-schedule-card`: choose a zone with the buttons at the top and
+see its seven days as coloured bars with the times. A thin line marks every switchpoint, also where
 the colour hardly changes.
 
 ![Weekly schedule](docs/images/schedule.png)
 
-**Change a period** (folded at the start; click it to open): choose days,
-from, to and temperature → **Propose**.
-From 10:00 to 12:00 it will be 19°; after that the old schedule applies again.
-The card shows each day before (NOW) and after (NEW): the changed part of the
-bar is framed and new switchpoints are **bold**. Only **Apply** writes it to
-evohome (after a backup in the app; this often takes 20 to 40 seconds).
-**Cancel** drops the proposal.
-
-![A proposal: before and after](docs/images/proposal.png)
+Editing happens in one panel below the days. It starts folded: the
+**square** unfolds it (on today), the **dash** folds it again.
 
 **Edit the switchpoints of a day:** click a day. You get its switchpoints:
 change a time or temperature, remove a point with **✕**, or add one with
 **+ Point** (at most 6 per day). With the day chips you choose the days that
 get these points; the line below the chips names them. Days that are not
-selected stay as they are. Then **Propose** and **Apply** as above.
+selected stay as they are. Then **Propose**.
 
-![The day editor with a proposal for three days](docs/images/day-editor.png)
+![The day editor](docs/images/day-editor.png)
+
+The card shows each changed day before (NOW) and after (NEW): the changed
+part of the bar is framed and new switchpoints are **bold**. Only **Apply**
+writes it to evohome (after a backup in the app; this often takes 20 to 40
+seconds). **Cancel** drops the proposal.
+
+![A proposal: before and after](docs/images/proposal.png)
+
+**Copy the whole zone:** at the bottom of the panel, **Copy the whole zone
+… to…**. Choose one or more zones → **Propose**: the proposal shows every
+zone that changes, then **Apply** as above.
+
+![Copying a zone](docs/images/copy.png)
 
 ### Evohome log
 
 `custom:evohome-log-card`: what the guard did and every applied schedule
-change, newest first. Warnings are shown in orange. It refreshes every minute
+change, newest first. It starts folded: the square unfolds it, the dash
+folds it. Warnings are shown in orange. It refreshes every minute
 and when something changes. The app keeps the last 100 lines, also after a
 restart.
 
@@ -91,11 +98,11 @@ restart.
 | Option | Card | Default | Meaning |
 |---|---|---|---|
 | `title` | both | "Weekly schedule" / "Log" | Title of the card |
-| `zone` | schedule | drop-down list | A fixed zone: name or `climate` entity |
+| `zone` | schedule | zone buttons | A fixed zone: name or `climate` entity |
 | `max_items` | log | `15` | Number of lines |
 | `language` | both | `auto` | `auto` follows Home Assistant; or `nl`, `en` |
 
-The weekly schedule with a drop-down list of all zones:
+The weekly schedule with buttons for all zones:
 
 ```yaml
 type: custom:evohome-schedule-card

@@ -7,18 +7,19 @@
  *   evohome integration; no other cards are needed. With the Evohome Planner
  *   app it also shows a shield when the guard reverts a manual temperature,
  *   and today's schedule.
- * - evohome-schedule-card: the weekly schedule of a zone, changing a period,
- *   and editing the switchpoints of a day (propose, then apply). Needs the
- *   Evohome Planner app (0.8.0 or newer for the day editor) and its package.
- * - evohome-log-card: what the Evohome Planner guard did. Needs the app and
- *   its package.
+ * - evohome-schedule-card: the weekly schedule of a zone, editing the
+ *   switchpoints of a day and copying the whole zone to other zones (propose,
+ *   then apply). Needs the Evohome Planner app (0.8.0 or newer; 0.9.0 for
+ *   copying) and its package.
+ * - evohome-log-card: what the Evohome Planner guard did (starts folded).
+ *   Needs the app and its package.
  *
  * The Evohome Planner API is English; these cards translate themselves.
  *
  * https://github.com/ErwinWester-67/evohome-cards  (GPL-3.0)
  */
 
-const CARD_VERSION = "0.5.1";
+const CARD_VERSION = "0.6.0";
 
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 const SHORT_DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
@@ -40,29 +41,32 @@ const TEXT = {
     language: "Taal",
     language_auto: "Automatisch (taal van Home Assistant)",
     // schedule and log cards
-    schedule_description: "Weekschema van een evohome-zone bekijken en een periode wijzigen (Evohome Planner).",
+    schedule_description: "Weekschema van een evohome-zone bekijken en wijzigen (Evohome Planner).",
     log_description: "Logboek van de bewaker van Evohome Planner.",
     schedule_title: "Weekschema",
     log_title: "Logboek",
     title: "Titel (leeg = standaard)",
-    zone: "Vaste zone (leeg = keuzelijst)",
+    zone: "Vaste zone (leeg = zoneknoppen)",
     max_items: "Aantal regels",
     loading: "Laden…",
     no_package: "Evohome Planner is niet gevonden. Installeer het package van Evohome Planner (in de app: Instellingen → Scripts) en herstart Home Assistant.",
     unreachable: "Evohome Planner is niet bereikbaar. Draait de app?",
     no_zones: "Geen zones gevonden.",
-    change_period: "Periode wijzigen",
     days: "Dagen",
     weekdays: "ma–vr",
     weekend: "weekend",
     all_days: "alle",
-    from: "Van",
-    to: "Tot",
-    temperature: "Temperatuur",
-    period_hint: "Van {from} tot {to} wordt het {temp}°; daarna geldt weer het oude schema. Tot 00:00 = tot middernacht.",
     edit_hint: "Klik op een dag om de schakelpunten te bewerken.",
+    edit_schedule: "Schema bewerken",
     edit_day: "Schakelpunten van {day}",
-    close: "Sluiten",
+    collapse: "Inklappen",
+    expand: "Uitklappen",
+    copy_zone: "Hele zone {zone} kopiëren naar…",
+    copy_title: "{zone} kopiëren naar…",
+    copy_hint: "Het hele weekschema wordt overgenomen; er wordt nog niets geschreven.",
+    choose_zones: "Kies minstens één zone.",
+    no_other_zones: "Er zijn geen andere zones.",
+    needs_copy: "Kopiëren vraagt Evohome Planner 0.9.0 of nieuwer, met het opnieuw gedownloade package.",
     add_point: "+ Punt",
     remove_point: "Punt verwijderen",
     max_points: "Hoogstens 6 punten per dag.",
@@ -104,6 +108,7 @@ const TEXT = {
       too_many_switchpoints: "Hoogstens 6 punten per dag.",
       no_switchpoints: "Minstens één punt per dag nodig.",
       bad_points: "Ongeldige schakelpunten.",
+      same_zone: "Een zone kan niet naar zichzelf gekopieerd worden.",
     },
     // Log lines of the guard (same keys and texts as the app).
     activity: {
@@ -144,29 +149,32 @@ const TEXT = {
     language: "Language",
     language_auto: "Automatic (Home Assistant's language)",
     // schedule and log cards
-    schedule_description: "View the weekly schedule of an evohome zone and change a period (Evohome Planner).",
+    schedule_description: "View and edit the weekly schedule of an evohome zone (Evohome Planner).",
     log_description: "Log of the Evohome Planner guard.",
     schedule_title: "Weekly schedule",
     log_title: "Log",
     title: "Title (empty = default)",
-    zone: "Fixed zone (empty = drop-down list)",
+    zone: "Fixed zone (empty = zone buttons)",
     max_items: "Number of lines",
     loading: "Loading…",
     no_package: "Evohome Planner was not found. Install the Evohome Planner package (in the app: Settings → Scripts) and restart Home Assistant.",
     unreachable: "Evohome Planner cannot be reached. Is the app running?",
     no_zones: "No zones found.",
-    change_period: "Change a period",
     days: "Days",
     weekdays: "Mon–Fri",
     weekend: "weekend",
     all_days: "all",
-    from: "From",
-    to: "To",
-    temperature: "Temperature",
-    period_hint: "From {from} to {to} it will be {temp}°; after that the old schedule applies again. To 00:00 = to midnight.",
     edit_hint: "Click a day to edit its switchpoints.",
+    edit_schedule: "Edit the schedule",
     edit_day: "Switchpoints of {day}",
-    close: "Close",
+    collapse: "Collapse",
+    expand: "Expand",
+    copy_zone: "Copy the whole zone {zone} to…",
+    copy_title: "Copy {zone} to…",
+    copy_hint: "The whole weekly schedule is copied; nothing is written yet.",
+    choose_zones: "Choose at least one zone.",
+    no_other_zones: "There are no other zones.",
+    needs_copy: "Copying needs Evohome Planner 0.9.0 or newer, with the package downloaded again.",
     add_point: "+ Point",
     remove_point: "Remove point",
     max_points: "At most 6 points per day.",
@@ -652,13 +660,15 @@ const PANEL_STYLE = `<style>
   :host { display: block; }
   ha-card { padding: 12px 16px 16px; }
   .head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+  .head:last-child { margin-bottom: 0; }
   .title { font-size: 18px; font-weight: 500; }
   .subtitle { font-size: 15px; font-weight: 500; }
-  select, input { font: inherit; color: var(--primary-text-color); background: var(--card-background-color);
-                  border: 1px solid var(--divider-color); border-radius: 6px; padding: 4px 6px; }
+  input { font: inherit; color: var(--primary-text-color); background: var(--card-background-color);
+          border: 1px solid var(--divider-color); border-radius: 6px; padding: 4px 6px; }
   .msg { padding: 8px 0; color: var(--secondary-text-color); }
   .error { color: var(--error-color, #db4437); padding: 6px 0; white-space: pre-line; }
   .ok { color: var(--success-color, #43a047); padding: 6px 0; }
+  .zones { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
   .day { display: grid; grid-template-columns: 30px 1fr; align-items: center; gap: 2px 8px; margin: 4px 0; }
   .day .label { font-size: 12px; color: var(--secondary-text-color); }
   .day.today .label { color: var(--primary-text-color); font-weight: 600; }
@@ -672,20 +682,28 @@ const PANEL_STYLE = `<style>
   .day.selected .label { color: var(--primary-color); font-weight: 600; }
   .points { grid-column: 2; font-size: 11px; color: var(--secondary-text-color); }
   .points b { color: var(--primary-text-color); }
+  .zone-name { font-size: 13px; font-weight: 500; margin-top: 8px; }
   .point { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
   .point button.icon { font: inherit; border: none; background: none; color: var(--secondary-text-color);
                        cursor: pointer; padding: 2px 6px; font-size: 15px; }
   .point button.icon:hover { color: var(--error-color, #db4437); }
-  .subhead { display: flex; align-items: center; justify-content: space-between; }
-  button.toggle { font: inherit; font-size: 15px; font-weight: 500; background: none; border: none; padding: 0;
-                  color: var(--primary-text-color); cursor: pointer; }
+  .subhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  /* Fold button: a dash folds in, a square folds out. */
+  button.fold { display: inline-flex; align-items: center; justify-content: center; flex: none;
+                width: 30px; height: 30px; padding: 0; border: none; border-radius: 6px; background: none;
+                color: var(--secondary-text-color); cursor: pointer; }
+  button.fold:hover { color: var(--primary-text-color); background: var(--secondary-background-color); }
+  button.fold .dash { width: 12px; border-top: 2px solid currentColor; }
+  button.fold .square { width: 11px; height: 11px; box-sizing: border-box; border: 2px solid currentColor; border-radius: 2px; }
   .form { border-top: 1px solid var(--divider-color); margin-top: 12px; padding-top: 10px; }
+  .copy { border-top: 1px dashed var(--divider-color); margin-top: 12px; padding-top: 10px; }
   .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }
   .row > .name { min-width: 90px; font-size: 13px; }
   .chip { font: inherit; font-size: 12px; border: 1px solid var(--divider-color); border-radius: 14px;
           padding: 2px 9px; cursor: pointer; background: none; color: var(--primary-text-color); }
   .chip.on { background: var(--primary-color); border-color: var(--primary-color); color: var(--text-primary-color, #fff); }
   .chip.quick { border-style: dashed; }
+  .zones .chip { font-size: 13px; padding: 4px 12px; }
   input[type=number] { width: 70px; }
   .hint { font-size: 11px; color: var(--secondary-text-color); }
   button.main, button.second { font: inherit; border-radius: 6px; padding: 6px 14px; cursor: pointer; }
@@ -707,9 +725,76 @@ const PANEL_STYLE = `<style>
   ul.log li.warning .text { color: var(--warning-color, #ffa600); }
 </style>`;
 
+// --- shared building blocks of the panel cards ------------------------------
+// Every button carries data-action (and data-value); the cards look the action
+// up in a table, so a new button is one entry there.
+
+// A dash folds in, a square folds out.
+function foldButton(tx, open) {
+  const label = esc(open ? tx.collapse : tx.expand);
+  return `<button class="fold" data-action="fold" title="${label}" aria-label="${label}" aria-expanded="${open}">`
+    + `<span class="${open ? "dash" : "square"}"></span></button>`;
+}
+
+// A row of chips: items [{value, label}], the chosen values marked "on".
+function chipsHtml(items, chosen, action, { quick = false, disabled = false } = {}) {
+  return items.map(({ value, label }) => {
+    const classes = ["chip", quick && "quick", chosen.includes(value) && "on"].filter(Boolean).join(" ");
+    return `<button class="${classes}" data-action="${action}" data-value="${esc(value)}"${disabled ? " disabled" : ""}>${esc(label)}</button>`;
+  }).join("");
+}
+
+// Runs the action of the clicked element; returns false when there is none.
+function runAction(card, actions, e) {
+  const el = e.target.closest("[data-action]");
+  if (!el || el.disabled) return false;
+  const action = actions[el.dataset.action];
+  if (!action) return false;
+  action.call(card, el.dataset.value);
+  return true;
+}
+
 // --- weekly schedule card -------------------------------------------------
 
 const SCHEDULE_DEFAULTS = { language: "auto" };
+const MAX_POINTS = 6;
+
+const timeText = (minute) =>
+  `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
+
+// What the buttons do (this = the card). After an action the card redraws.
+const SCHEDULE_ACTIONS = {
+  zone(id) { this._selectZone(id); },
+  edit(day) { this._openDay(Number(day)); },
+  fold() {
+    if (this._s.panel) this._closePanel();
+    else this._openDay(todayIndex());
+  },
+  // Day editor
+  add() {
+    const points = this._s.panel.points;
+    const last = points[points.length - 1];
+    const minute = last ? Math.min(toMinutes(last.time) + 60, 1430) : 420;
+    points.push({ time: timeText(minute), temperature: last ? last.temperature : 20 });
+    this._s.proposal = null;
+  },
+  remove(n) {
+    this._s.panel.points.splice(Number(n), 1);
+    this._s.proposal = null;
+  },
+  day(i) { this._toggle("days", Number(i)); },
+  days(list) {
+    this._s.panel.days = list.split(",").map(Number);
+    this._s.proposal = null;
+  },
+  // Copying the zone
+  copy() { this._openCopy(); },
+  to(id) { this._toggle("to", id); },
+  // Proposal
+  propose() { this._propose(); },
+  apply() { this._apply(); },
+  cancel() { this._s.proposal = null; },  // the app forgets it after 30 minutes
+};
 
 class EvohomeScheduleCard extends HTMLElement {
   static getConfigElement() {
@@ -724,11 +809,12 @@ class EvohomeScheduleCard extends HTMLElement {
     this._config = { ...SCHEDULE_DEFAULTS, ...(config || {}) };
     this._started = false;
     this._s = {
-      zones: null, zone: null, name: "", schedule: null, error: "", loading: true,
-      days: [0, 1, 2, 3, 4], from: "07:00", to: "09:00", temp: 20,
-      // The day editor: {day, days, points: [{time, temperature}]}; null = the period form.
-      edit: null,
-      open: false,  // the period form starts folded
+      zones: null,   // [{zone_id, name}] for the zone buttons and copying
+      zone: null,    // what we ask the app for (zone id, or the configured name)
+      zoneId: null,  // the zone id the app answered with
+      name: "", schedule: null, error: "", loading: true,
+      // The panel: null (folded), {kind: "day", day, days, points} or {kind: "copy", to}.
+      panel: null,
       proposal: null, busy: false, result: null,
     };
     if (this._hass) this._start();
@@ -754,6 +840,8 @@ class EvohomeScheduleCard extends HTMLElement {
     return TEXT[languageOf(this._config, this._hass)];
   }
 
+  // --- data ---------------------------------------------------------------
+
   async _start() {
     this._started = true;
     const s = this._s;
@@ -761,8 +849,7 @@ class EvohomeScheduleCard extends HTMLElement {
       if (this._config.zone) {
         s.zone = this._config.zone;  // name, entity id or zone id: the app finds it
       } else {
-        const answer = await callPlanner(this._hass, "evohome_planner_zones");
-        s.zones = answer.zones || [];
+        await this._loadZones();
         s.zone = s.zones[0]?.zone_id || null;
       }
       await this._loadSchedule();
@@ -771,6 +858,11 @@ class EvohomeScheduleCard extends HTMLElement {
       s.loading = false;
       this._render();
     }
+  }
+
+  async _loadZones() {
+    const answer = await callPlanner(this._hass, "evohome_planner_zones");
+    this._s.zones = answer.zones || [];
   }
 
   async _loadSchedule() {
@@ -787,6 +879,7 @@ class EvohomeScheduleCard extends HTMLElement {
       const answer = await callPlanner(this._hass, "evohome_planner_schedule", { zone: s.zone });
       s.schedule = answer.schedule;
       s.name = answer.name;
+      s.zoneId = answer.zone_id;
       s.error = "";
     } catch (err) {
       s.schedule = null;
@@ -796,46 +889,107 @@ class EvohomeScheduleCard extends HTMLElement {
     this._render();
   }
 
-  _openEditor(i) {
+  // --- panel ----------------------------------------------------------------
+
+  _openDay(i) {
     const s = this._s;
     const points = (s.schedule?.[DAYS[i]] || []).map((p) => ({ time: p.time, temperature: Number(p.temperature) }));
-    s.edit = { day: i, days: [i], points: points.length ? points : [{ time: "07:00", temperature: 20 }] };
+    s.panel = { kind: "day", day: i, days: [i], points: points.length ? points : [{ time: "07:00", temperature: 20 }] };
     s.proposal = null;
     s.result = null;
+  }
+
+  async _openCopy() {
+    const s = this._s;
+    s.panel = { kind: "copy", to: [] };
+    s.proposal = null;
+    s.result = null;
+    if (s.zones) return;
+    // A card with a fixed zone has no zone list yet.
+    try {
+      await this._loadZones();
+    } catch (err) {
+      s.result = { error: errorText(this._tx, err) };
+    }
+    this._render();
+  }
+
+  _closePanel() {
+    Object.assign(this._s, { panel: null, proposal: null, result: null });
+  }
+
+  // Adds or removes a value of a list in the panel (days or target zones).
+  _toggle(list, value) {
+    const panel = this._s.panel;
+    panel[list] = panel[list].includes(value)
+      ? panel[list].filter((v) => v !== value)
+      : [...panel[list], value].sort();
+    this._s.proposal = null;
+  }
+
+  // Another zone; the panel stays open on the same day (or on copying).
+  async _selectZone(id) {
+    const s = this._s;
+    if (id === s.zone) return;
+    const panel = s.panel;
+    Object.assign(s, { zone: id, panel: null, proposal: null, result: null });
+    await this._loadSchedule();
+    if (panel?.kind === "day") this._openDay(panel.day);
+    else if (panel?.kind === "copy") s.panel = { kind: "copy", to: [] };
+    this._render();
+  }
+
+  // --- propose and apply ----------------------------------------------------
+
+  // The REST command and its data for the open panel, or an error text.
+  _request() {
+    const s = this._s;
+    const tx = this._tx;
+    const p = s.panel;
+    if (p.kind === "copy") {
+      if (!p.to.length) return { error: tx.choose_zones };
+      return { service: "evohome_planner_copy", data: { zone: s.zoneId || s.zone, to: p.to.join(",") } };
+    }
+    if (!p.days.length) return { error: tx.choose_days };
+    // The API is English: days as mon,tue,...; times as HH:MM.
+    return {
+      service: "evohome_planner_propose",
+      data: {
+        zone: s.zone,
+        days: p.days.map((i) => SHORT_DAYS[i]).join(","),
+        points: p.points.map((pt) => ({ time: pt.time, temperature: Number(pt.temperature) })),
+      },
+    };
   }
 
   async _propose() {
     const s = this._s;
     const tx = this._tx;
-    const days = s.edit ? s.edit.days : s.days;
+    const request = this._request();
     s.result = null;
-    if (!days.length) {
-      s.result = { error: tx.choose_days };
-      this._render();
+    if (request.error) {
+      s.result = { error: request.error };
       return;
     }
     s.busy = true;
     this._render();
-    // The API is English: days as mon,tue,...; times as HH:MM.
-    const data = { zone: s.zone, days: days.map((i) => SHORT_DAYS[i]).join(",") };
-    if (s.edit) {
-      data.points = s.edit.points.map((p) => ({ time: p.time, temperature: Number(p.temperature) }));
-    } else {
-      Object.assign(data, {
-        start: s.from, end: s.to === "00:00" ? "24:00" : s.to, temperature: String(s.temp),
-      });
-    }
     try {
-      const answer = await callPlanner(this._hass, "evohome_planner_propose", data);
+      const answer = await callPlanner(this._hass, request.service, request.data);
       if (answer.changes?.length) s.proposal = answer;
       else s.result = { ok: tx.no_changes };
     } catch (err) {
-      // An older app or package does not know "points" and asks for from/to.
-      const old = s.edit && err instanceof PlannerError && err.code === "missing_field";
-      s.result = { error: old ? tx.needs_update : errorText(tx, err) };
+      s.result = { error: this._oldAppText(err, request.service) || errorText(tx, err) };
     }
     s.busy = false;
     this._render();
+  }
+
+  // An older app or package: no copy command, or no "points" (asks for from/to).
+  _oldAppText(err, service) {
+    if (!(err instanceof PlannerError)) return "";
+    if (service === "evohome_planner_copy" && err.kind === "no_package") return this._tx.needs_copy;
+    if (service === "evohome_planner_propose" && err.code === "missing_field") return this._tx.needs_update;
+    return "";
   }
 
   async _apply() {
@@ -848,7 +1002,7 @@ class EvohomeScheduleCard extends HTMLElement {
       s.result = answer.ok
         ? { ok: tx.applied }
         : { error: `${tx.applied_problems}\n${(answer.problems || []).join("\n")}` };
-      if (answer.ok) s.edit = null;
+      if (answer.ok) s.panel = null;
     } catch (err) {
       s.result = { error: errorText(tx, err) };
     }
@@ -857,37 +1011,47 @@ class EvohomeScheduleCard extends HTMLElement {
     await this._loadSchedule();
   }
 
+  // --- drawing --------------------------------------------------------------
+
   _dayRow(lang, bar, label, { today = false, tag = "", compare = null, edit = null, selected = false } = {}) {
     const now = today ? `<div class="now" style="left:${nowPercent()}%"></div>` : "";
     const diffs = compare ? changedRanges(compare, bar).map(([a, b]) =>
       `<div class="diff" style="left:${(a / 1440) * 100}%;width:${((b - a) / 1440) * 100}%"></div>`).join("") : "";
     const classes = ["day", today && "today", edit !== null && "edit", selected && "selected"].filter(Boolean).join(" ");
-    return `<div class="${classes}"${edit !== null ? ` data-edit="${edit}"` : ""}>
+    return `<div class="${classes}"${edit !== null ? ` data-action="edit" data-value="${edit}"` : ""}>
         <span class="label">${esc(label)}</span>
         <div class="bar" style="background:${barGradient(bar)}">${ticksHtml(bar)}${diffs}${now}</div>
         <span class="points">${tag ? `<span class="tag">${esc(tag)}</span> ` : ""}${pointsHtml(lang, bar, compare)}</span>
       </div>`;
   }
 
+  // Before and after for every zone in the proposal. Days that are not in it
+  // equal the shown schedule: for this zone because they do not change, for a
+  // zone it is copied to because it gets exactly this schedule.
   _proposalHtml(tx, lang) {
     const s = this._s;
-    const change = s.proposal.changes[0];
-    const before = { ...s.schedule };
-    const after = { ...s.schedule };
-    for (const [day, d] of Object.entries(change.days)) {
-      before[day] = d.before;
-      after[day] = d.after;
-    }
-    const rows = DAYS.filter((day) => change.days[day]).map((day) => {
-      const i = DAYS.indexOf(day);
-      const old = dayBar(before, i);
-      return this._dayRow(lang, old, tx.day_short[i] ?? day, { tag: tx.before })
-        + this._dayRow(lang, dayBar(after, i), "", { tag: tx.after, compare: old });
+    const changes = s.proposal.changes;
+    const zones = changes.map((change) => {
+      const before = { ...s.schedule };
+      const after = { ...s.schedule };
+      for (const [day, d] of Object.entries(change.days)) {
+        before[day] = d.before;
+        after[day] = d.after;
+      }
+      const heading = changes.length > 1 || change.zone_id !== s.zoneId
+        ? `<div class="zone-name">${esc(change.name)}</div>` : "";
+      const rows = DAYS.filter((day) => change.days[day]).map((day) => {
+        const i = DAYS.indexOf(day);
+        const old = dayBar(before, i);
+        return this._dayRow(lang, old, tx.day_short[i] ?? day, { tag: tx.before })
+          + this._dayRow(lang, dayBar(after, i), "", { tag: tx.after, compare: old });
+      }).join("");
+      return heading + rows;
     }).join("");
     const disabled = s.busy ? "disabled" : "";
     return `<div class="proposal">
         <div class="hint">${esc(tx.proposal)}</div>
-        ${rows}
+        ${zones}
         <div class="buttons">
           <button class="main" data-action="apply" ${disabled}>${esc(tx.apply)}</button>
           <button class="second" data-action="cancel" ${disabled}>${esc(tx.cancel)}</button>
@@ -896,78 +1060,80 @@ class EvohomeScheduleCard extends HTMLElement {
       </div>`;
   }
 
-  _chipsHtml(tx, chosen) {
-    const chips = tx.day_short.map((d, i) =>
-      `<button class="chip${chosen.includes(i) ? " on" : ""}" data-day="${i}">${esc(d)}</button>`).join("");
-    const quick = [["weekdays", [0, 1, 2, 3, 4]], ["weekend", [5, 6]], ["all_days", [0, 1, 2, 3, 4, 5, 6]]]
-      .map(([key, days]) => `<button class="chip quick" data-days="${days.join(",")}">${esc(tx[key])}</button>`).join("");
-    return `<div class="row"><span class="name">${esc(tx.days)}</span>${chips}${quick}</div>`;
-  }
-
-  _periodHint(tx, lang) {
+  // "Propose", or the open proposal.
+  _actionHtml(tx, lang) {
     const s = this._s;
-    return tx.period_hint.replace("{from}", s.from).replace("{to}", s.to)
-      .replace("{temp}", numberText(lang, s.temp));
+    if (s.proposal) return this._proposalHtml(tx, lang);
+    return `<div class="buttons">
+        <button class="main" data-action="propose" ${s.busy ? "disabled" : ""}>${esc(tx.propose)}</button>
+        ${s.busy ? `<div class="spinner"></div>` : ""}</div>`;
   }
 
-  _applyToText(tx) {
-    const days = this._s.edit.days.map((i) => tx.day_short[i]).join(", ");
-    return tx.apply_to.replace("{days}", days || "\u2014");
-  }
-
-  _periodForm(tx, lang) {
+  _zoneButtons() {
     const s = this._s;
-    // Folded, unless a proposal is open or being applied.
-    const open = s.open || s.proposal || s.busy;
-    const head = `<button class="toggle" data-action="toggle" aria-expanded="${open ? "true" : "false"}">${open ? "▾" : "▸"} ${esc(tx.change_period)}</button>`;
-    if (!open) return head;
-    return `${head}
-      ${this._chipsHtml(tx, s.days)}
-      <div class="row">
-        <span class="name">${esc(tx.from)}</span><input type="time" step="600" data-field="from" value="${esc(s.from)}">
-        <span>${esc(tx.to)}</span><input type="time" step="600" data-field="to" value="${esc(s.to)}">
-      </div>
-      <div class="row"><span class="name">${esc(tx.temperature)}</span>
-        <input type="number" min="5" max="35" step="0.5" data-field="temp" value="${esc(s.temp)}"> °C</div>
-      <div class="hint" data-hint="period">${esc(this._periodHint(tx, lang))}</div>`;
+    if (!s.zones?.length || this._config.zone) return "";
+    const items = s.zones.map((z) => ({ value: z.zone_id, label: z.name }));
+    return `<div class="zones">${chipsHtml(items, [s.zone], "zone", { disabled: s.busy })}</div>`;
   }
 
-  _dayForm(tx) {
+  _dayPanel(tx, lang) {
     const s = this._s;
-    const e = s.edit;
+    const p = s.panel;
     const disabled = s.busy ? "disabled" : "";
-    const rows = e.points.map((p, n) => `<div class="point">
-        <input type="time" step="600" data-point="${n}" data-part="time" value="${esc(p.time)}" ${disabled}>
-        <input type="number" min="5" max="35" step="0.5" data-point="${n}" data-part="temperature" value="${esc(p.temperature)}" ${disabled}> °C
-        <button class="icon" data-remove="${n}" title="${esc(tx.remove_point)}" aria-label="${esc(tx.remove_point)}" ${disabled}>✕</button>
+    const rows = p.points.map((pt, n) => `<div class="point">
+        <input type="time" step="600" data-point="${n}" data-part="time" value="${esc(pt.time)}" ${disabled}>
+        <input type="number" min="5" max="35" step="0.5" data-point="${n}" data-part="temperature" value="${esc(pt.temperature)}" ${disabled}> °C
+        <button class="icon" data-action="remove" data-value="${n}" title="${esc(tx.remove_point)}" aria-label="${esc(tx.remove_point)}" ${disabled}>✕</button>
       </div>`).join("");
-    const full = e.points.length >= 6;
-    return `<div class="subhead"><span class="subtitle">${esc(tx.edit_day.replace("{day}", tx.day_long[e.day]))}</span>
-        <button class="second" data-action="close" ${disabled}>${esc(tx.close)}</button></div>
-      ${rows}
+    const full = p.points.length >= MAX_POINTS;
+    const days = tx.day_short.map((label, i) => ({ value: i, label }));
+    const quick = [["weekdays", [0, 1, 2, 3, 4]], ["weekend", [5, 6]], ["all_days", [0, 1, 2, 3, 4, 5, 6]]]
+      .map(([key, list]) => ({ value: list.join(","), label: tx[key] }));
+    const applyTo = tx.apply_to.replace("{days}", p.days.map((i) => tx.day_short[i]).join(", ") || "—");
+    return `${rows}
       <div class="row"><button class="second" data-action="add" ${full || s.busy ? "disabled" : ""}>${esc(tx.add_point)}</button>
         ${full ? `<span class="hint">${esc(tx.max_points)}</span>` : ""}</div>
-      ${this._chipsHtml(tx, e.days)}
-      <div class="hint" data-hint="apply-to">${esc(this._applyToText(tx))}</div>`;
+      <div class="row"><span class="name">${esc(tx.days)}</span>
+        ${chipsHtml(days, p.days, "day", { disabled: s.busy })}${chipsHtml(quick, [], "days", { quick: true, disabled: s.busy })}</div>
+      <div class="hint">${esc(applyTo)}</div>
+      ${this._actionHtml(tx, lang)}
+      <div class="copy"><button class="second" data-action="copy" ${disabled}>${esc(tx.copy_zone.replace("{zone}", s.name))}</button></div>`;
+  }
+
+  _copyPanel(tx, lang) {
+    const s = this._s;
+    if (!s.zones) return `<div class="msg">${esc(tx.loading)}</div>`;
+    const others = s.zones.filter((z) => z.zone_id !== s.zoneId).map((z) => ({ value: z.zone_id, label: z.name }));
+    if (!others.length) return `<div class="msg">${esc(tx.no_other_zones)}</div>`;
+    return `<div class="row">${chipsHtml(others, s.panel.to, "to", { disabled: s.busy })}</div>
+      <div class="hint">${esc(tx.copy_hint)}</div>
+      ${this._actionHtml(tx, lang)}`;
+  }
+
+  _panelHtml(tx, lang) {
+    const s = this._s;
+    const p = s.panel;
+    const title = !p ? tx.edit_schedule
+      : p.kind === "day" ? tx.edit_day.replace("{day}", tx.day_long[p.day])
+      : tx.copy_title.replace("{zone}", s.name);
+    const head = `<div class="subhead"><span class="subtitle">${esc(title)}</span>${s.busy ? "" : foldButton(tx, Boolean(p))}</div>`;
+    if (!p) return head;
+    return head + (p.kind === "day" ? this._dayPanel(tx, lang) : this._copyPanel(tx, lang));
   }
 
   _render() {
     if (!this._config || !this._hass) return;
     if (!this.shadowRoot) {
       this.attachShadow({ mode: "open" });
-      this.shadowRoot.addEventListener("click", (e) => this._click(e));
+      this.shadowRoot.addEventListener("click", (e) => {
+        if (!this._s.busy && runAction(this, SCHEDULE_ACTIONS, e)) this._render();
+      });
       this.shadowRoot.addEventListener("change", (e) => this._change(e));
     }
     const s = this._s;
     const lang = languageOf(this._config, this._hass);
     const tx = TEXT[lang];
     const title = this._config.title || tx.schedule_title;
-    const disabled = s.busy ? "disabled" : "";
-
-    const picker = s.zones && s.zones.length
-      ? `<select data-field="zone" ${disabled}>${s.zones.map((z) =>
-          `<option value="${esc(z.zone_id)}" ${z.zone_id === s.zone ? "selected" : ""}>${esc(z.name)}</option>`).join("")}</select>`
-      : (s.name ? `<span>${esc(s.name)}</span>` : "");
 
     let body;
     if (s.loading) {
@@ -976,95 +1142,32 @@ class EvohomeScheduleCard extends HTMLElement {
       body = `<div class="error">${esc(s.error || tx.no_zones)}</div>`;
     } else {
       const today = todayIndex();
+      const selected = s.panel?.kind === "day" ? s.panel.day : null;
       const week = DAYS.map((d, i) => this._dayRow(lang, dayBar(s.schedule, i), tx.day_short[i],
-        { today: i === today, edit: i, selected: s.edit?.day === i })).join("");
+        { today: i === today, edit: i, selected: selected === i })).join("");
       const result = s.result?.error ? `<div class="error">${esc(s.result.error)}</div>`
         : s.result?.ok ? `<div class="ok">${esc(s.result.ok)}</div>` : "";
-      const folded = !s.edit && !s.open && !s.proposal && !s.busy;
-      const action = folded ? "" : s.proposal ? this._proposalHtml(tx, lang) : `<div class="buttons">
-          <button class="main" data-action="propose" ${disabled}>${esc(tx.propose)}</button>
-          ${s.busy ? `<div class="spinner"></div>` : ""}</div>`;
       body = `${week}
         <div class="hint">${esc(tx.edit_hint)}</div>
-        <div class="form">
-          ${s.edit ? this._dayForm(tx) : this._periodForm(tx, lang)}
-          ${action}
-          ${result}
-        </div>`;
+        <div class="form">${this._panelHtml(tx, lang)}${result}</div>`;
     }
+    const fixedName = this._config.zone && s.name ? `<span>${esc(s.name)}</span>` : "";
     this.shadowRoot.innerHTML = `${PANEL_STYLE}<ha-card>
-        <div class="head"><span class="title">${esc(title)}</span>${picker}</div>
+        <div class="head"><span class="title">${esc(title)}</span>${fixedName}</div>
+        ${this._zoneButtons()}
         ${body}
       </ha-card>`;
   }
 
-  _click(e) {
-    const s = this._s;
-    if (s.busy) return;
-    const row = e.target.closest("[data-edit]");
-    if (row) {
-      this._openEditor(Number(row.dataset.edit));
-      this._render();
-      return;
-    }
-    const button = e.target.closest("button");
-    if (!button) return;
-    const { day, days, action, remove } = button.dataset;
-    if (action === "propose") return this._propose();
-    if (action === "apply") return this._apply();
-    const target = s.edit || s;  // whose days the chips change
-    if (action === "cancel") {
-      s.proposal = null;  // the app forgets it after 30 minutes
-    } else if (action === "toggle") {
-      s.open = !s.open;
-    } else if (action === "close") {
-      s.edit = null;
-      s.open = false;
-      s.proposal = null;
-      s.result = null;
-    } else if (action === "add") {
-      const last = s.edit.points[s.edit.points.length - 1];
-      const minute = last ? Math.min(toMinutes(last.time) + 60, 1430) : 420;
-      const time = `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
-      s.edit.points.push({ time, temperature: last ? last.temperature : 20 });
-      s.proposal = null;
-    } else if (remove !== undefined) {
-      s.edit.points.splice(Number(remove), 1);
-      s.proposal = null;
-    } else if (day !== undefined) {
-      const i = Number(day);
-      target.days = target.days.includes(i) ? target.days.filter((d) => d !== i) : [...target.days, i].sort();
-      s.proposal = null;
-    } else if (days !== undefined) {
-      target.days = days.split(",").map(Number);
-      s.proposal = null;
-    } else {
-      return;
-    }
-    this._render();
-  }
-
+  // Typing in a switchpoint (no redraw, so the field keeps its focus).
   _change(e) {
     const s = this._s;
-    const { field, point, part } = e.target.dataset || {};
-    if (!field && point === undefined) return;
+    const { point, part } = e.target.dataset || {};
+    if (point === undefined || s.panel?.kind !== "day") return;
+    const p = s.panel.points[Number(point)];
+    if (p) p[part] = part === "temperature" ? Number(e.target.value) : e.target.value;
     s.result = null;
-    if (field === "zone") {
-      s.zone = e.target.value;
-      s.proposal = null;
-      s.edit = null;
-      this._loadSchedule();
-      return;
-    }
-    if (point !== undefined) {
-      const p = s.edit?.points[Number(point)];
-      if (p) p[part] = part === "temperature" ? Number(e.target.value) : e.target.value;
-    } else {
-      s[field] = field === "temp" ? Number(e.target.value) : e.target.value;
-      const hint = this.shadowRoot.querySelector('[data-hint="period"]');
-      if (hint) hint.textContent = this._periodHint(this._tx, languageOf(this._config, this._hass));
-    }
-    // A changed form makes an open proposal outdated.
+    // A changed point makes an open proposal outdated.
     if (s.proposal) {
       s.proposal = null;
       this._render();
@@ -1085,6 +1188,10 @@ class EvohomeScheduleCardEditor extends FormEditor {
 const LOG_DEFAULTS = { max_items: 15, language: "auto" };
 const LOG_REFRESH_MS = 60000;
 
+const LOG_ACTIONS = {
+  fold() { this._open = !this._open; },
+};
+
 class EvohomeLogCard extends HTMLElement {
   static getConfigElement() {
     return document.createElement("evohome-log-card-editor");
@@ -1097,6 +1204,7 @@ class EvohomeLogCard extends HTMLElement {
   setConfig(config) {
     this._config = { ...LOG_DEFAULTS, ...(config || {}) };
     if (this._items === undefined) this._items = null;
+    if (this._open === undefined) this._open = false;  // starts folded
     this._render();
   }
 
@@ -1137,9 +1245,10 @@ class EvohomeLogCard extends HTMLElement {
   }
 
   getCardSize() {
-    return 1 + Math.ceil(Number(this._config?.max_items || 15) / 2);
+    return this._open ? 1 + Math.ceil(Number(this._config?.max_items || 15) / 2) : 1;
   }
 
+  // Keeps loading while folded, so the lines are there at once when unfolded.
   async _load() {
     if (!this._hass || this._loading) return;
     this._loading = true;
@@ -1154,40 +1263,42 @@ class EvohomeLogCard extends HTMLElement {
     this._render();
   }
 
+  _body(tx, lang) {
+    const locale = lang === "nl" ? "nl-NL" : "en-GB";
+    if (this._error) return `<div class="error">${esc(errorText(tx, this._error))}</div>`;
+    if (!this._items) return `<div class="msg">${esc(tx.loading)}</div>`;
+    if (!this._items.length) return `<div class="msg">${esc(tx.no_activity)}</div>`;
+    const today = new Date().toDateString();
+    const rows = this._items.slice(0, Number(this._config.max_items) || 15).map((item) => {
+      const d = new Date(item.time);
+      let time = "";
+      if (!isNaN(d)) {
+        time = d.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+        if (d.toDateString() !== today) time = `${d.toLocaleDateString(locale, { weekday: "short" })} ${time}`;
+      }
+      return `<li class="${item.level === "warning" ? "warning" : ""}">
+          <span class="time">${esc(time)}</span>
+          <span class="zone">${esc(item.zone)}</span>
+          <span class="text">${esc(activityText(tx, lang, item))}</span>
+        </li>`;
+    }).join("");
+    return `<ul class="log">${rows}</ul>`;
+  }
+
   _render() {
     if (!this._config || !this._hass) return;
-    if (!this.shadowRoot) this.attachShadow({ mode: "open" });
+    if (!this.shadowRoot) {
+      this.attachShadow({ mode: "open" });
+      this.shadowRoot.addEventListener("click", (e) => {
+        if (runAction(this, LOG_ACTIONS, e)) this._render();
+      });
+    }
     const lang = languageOf(this._config, this._hass);
     const tx = TEXT[lang];
-    const locale = lang === "nl" ? "nl-NL" : "en-GB";
     const title = this._config.title || tx.log_title;
-    let body;
-    if (this._error) {
-      body = `<div class="error">${esc(errorText(tx, this._error))}</div>`;
-    } else if (!this._items) {
-      body = `<div class="msg">${esc(tx.loading)}</div>`;
-    } else if (!this._items.length) {
-      body = `<div class="msg">${esc(tx.no_activity)}</div>`;
-    } else {
-      const today = new Date().toDateString();
-      const rows = this._items.slice(0, Number(this._config.max_items) || 15).map((item) => {
-        const d = new Date(item.time);
-        let time = "";
-        if (!isNaN(d)) {
-          time = d.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
-          if (d.toDateString() !== today) time = `${d.toLocaleDateString(locale, { weekday: "short" })} ${time}`;
-        }
-        return `<li class="${item.level === "warning" ? "warning" : ""}">
-            <span class="time">${esc(time)}</span>
-            <span class="zone">${esc(item.zone)}</span>
-            <span class="text">${esc(activityText(tx, lang, item))}</span>
-          </li>`;
-      }).join("");
-      body = `<ul class="log">${rows}</ul>`;
-    }
     this.shadowRoot.innerHTML = `${PANEL_STYLE}<ha-card>
-        <div class="head"><span class="title">${esc(title)}</span></div>
-        ${body}
+        <div class="head"><span class="title">${esc(title)}</span>${foldButton(tx, this._open)}</div>
+        ${this._open ? this._body(tx, lang) : ""}
       </ha-card>`;
   }
 }

@@ -44,44 +44,50 @@ Zonder de app laat de kaart dit gewoon weg.
 Deze twee kaarten hebben de app [Evohome Planner](https://github.com/ErwinWester-67/HA-Evohome)
 nodig **en het package ervan** in Home Assistant: ga in de app naar
 **Instellingen → Scripts**, download het package en installeer het zoals daar
-beschreven. Voor de dag-editor heb je app **0.8.0 of nieuwer** nodig; had je
-het package al van een oudere versie? Download het dan opnieuw en herstart
-Home Assistant. De kaarten praten via de REST-commando's van het package met
+beschreven. Voor de dag-editor heb je app **0.8.0 of nieuwer** nodig, voor
+een zone kopiëren **0.9.0 of nieuwer**; had je het package al van een oudere
+versie? Download het dan opnieuw en herstart Home Assistant. De kaarten praten via de REST-commando's van het package met
 de app, dus ze werken ook in de Home Assistant-app op je telefoon.
 
 *De afbeeldingen hieronder zijn mock-ups met voorbeeldgegevens, in het Engels.*
 
 ### Evohome weekly schedule (weekschema)
 
-`custom:evohome-schedule-card`: kies een zone en zie de zeven dagen als
-gekleurde balken met de tijden. Een dun streepje markeert elk schakelpunt, ook
+`custom:evohome-schedule-card`: kies een zone met de knoppen bovenaan en zie
+de zeven dagen als gekleurde balken met de tijden. Een dun streepje markeert elk schakelpunt, ook
 waar de kleur nauwelijks verandert.
 
 ![Weekschema](docs/images/schedule.png)
 
-**Periode wijzigen** (begint ingeklapt; klik erop om het te openen): kies
-dagen, van, tot en temperatuur → **Voorstel**. Van
-10:00 tot 12:00 wordt het 19°; daarna geldt weer het oude schema. De kaart
-toont per dag vóór (NU) en na (NIEUW): het gewijzigde stuk van de balk heeft
-een kader en nieuwe schakelpunten staan **vet**. Pas **Toepassen** schrijft het
-naar evohome (na een back-up in de app; dat duurt vaak 20 tot 40 seconden).
-**Annuleren** laat het voorstel vallen.
-
-![Een voorstel: vóór en na](docs/images/proposal.png)
+Bewerken gaat in één paneel onder de dagen. Het begint ingeklapt: het
+**vierkantje** klapt het uit (op vandaag), het **streepje** klapt het weer in.
 
 **Schakelpunten van een dag bewerken:** klik op een dag. Je krijgt de
 schakelpunten van die dag: pas een tijd of temperatuur aan, verwijder een punt
 met **✕** of voeg er een toe met **+ Punt** (hoogstens 6 per dag). Met de
 dag-chips kies je de dagen die deze punten krijgen; de regel onder de chips
-noemt ze. Dagen die niet aan staan blijven zoals ze zijn. Daarna **Voorstel**
-en **Toepassen** zoals hierboven.
+noemt ze. Dagen die niet aan staan blijven zoals ze zijn. Daarna **Voorstel**.
 
-![De dag-editor met een voorstel voor drie dagen](docs/images/day-editor.png)
+![De dag-editor](docs/images/day-editor.png)
+
+De kaart toont elke gewijzigde dag vóór (NU) en na (NIEUW): het gewijzigde
+stuk van de balk heeft een kader en nieuwe schakelpunten staan **vet**. Pas
+**Toepassen** schrijft het naar evohome (na een back-up in de app; dat duurt
+vaak 20 tot 40 seconden). **Annuleren** laat het voorstel vallen.
+
+![Een voorstel: vóór en na](docs/images/proposal.png)
+
+**Hele zone kopiëren:** onderaan het paneel staat **Hele zone … kopiëren
+naar…**. Kies één of meer zones → **Voorstel**: het voorstel toont elke zone
+die verandert, daarna **Toepassen** zoals hierboven.
+
+![Een zone kopiëren](docs/images/copy.png)
 
 ### Evohome log (logboek)
 
 `custom:evohome-log-card`: wat de bewaker deed en elke toegepaste
-schemawijziging, nieuwste bovenaan. Waarschuwingen staan in oranje. Ververst
+schemawijziging, nieuwste bovenaan. Begint ingeklapt: het vierkantje klapt het
+uit, het streepje klapt het in. Waarschuwingen staan in oranje. Ververst
 elke minuut en zodra er iets verandert. De app bewaart de laatste 100 regels,
 ook na een herstart.
 
@@ -92,11 +98,11 @@ ook na een herstart.
 | Optie | Kaart | Standaard | Betekenis |
 |---|---|---|---|
 | `title` | beide | "Weekschema" / "Logboek" | Titel van de kaart |
-| `zone` | weekschema | keuzelijst | Een vaste zone: naam of `climate`-entiteit |
+| `zone` | weekschema | zoneknoppen | Een vaste zone: naam of `climate`-entiteit |
 | `max_items` | logboek | `15` | Aantal regels |
 | `language` | beide | `auto` | `auto` volgt Home Assistant; of `nl`, `en` |
 
-Het weekschema met een keuzelijst van alle zones:
+Het weekschema met knoppen voor alle zones:
 
 ```yaml
 type: custom:evohome-schedule-card

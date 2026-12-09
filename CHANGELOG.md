@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.6.0
+
+- Weekly schedule: **one panel** for editing. Click a day, or the square
+  next to "Edit the schedule", to edit switchpoints; the dash folds the panel
+  again (it replaces the Close button). "Change a period" (from–to) is gone:
+  add points in the day editor instead. Days that are not selected still stay
+  as they are.
+- Weekly schedule: **copy the whole zone** to one or more other zones
+  ("Copy the whole zone … to…" at the bottom of the panel), as in the evohome
+  app. The proposal shows every zone before and after; nothing is written
+  until Apply. Needs Evohome Planner **0.9.0** and its package downloaded
+  again.
+- Weekly schedule: zone **buttons** instead of a drop-down list.
+- Log: **folded** at the start; the square unfolds it, the dash folds it.
+
 ## 0.5.1
 
 - Log: a restored backup has its own line, in Dutch too: "back-up van
