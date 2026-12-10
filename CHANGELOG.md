@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.7.0
+
+- Weekly schedule works like the web page of the app: changes are **drafts**
+  per zone, with a dot (•) at the zone button and at every changed day.
+  Nothing is written until you apply the proposal. Drafts live only in the
+  card (gone after a reload).
+- Day editor: changes go straight into the draft. **Copy to** copies the
+  day to other days (or Mon–Fri, all). The day chips that chose where the
+  points would go are gone.
+- **Copy the whole zone** now makes drafts in the other zones (with dots),
+  instead of its own proposal. **Discard the changes in …** drops the drafts
+  of one zone.
+- A bar names the zones with drafts: **Review proposal** makes one proposal
+  for all of them; **Discard all** drops every draft at once.
+- Needs Evohome Planner **0.10.0** and its package downloaded again.
+
 ## 0.6.1
 
 - Weekly schedule: the day editor leaves out a point at 00:00 that only

@@ -44,9 +44,9 @@ Without the app the card simply leaves these out.
 These two cards need the [Evohome Planner](https://github.com/ErwinWester-67/HA-Evohome)
 app **and its package** in Home Assistant: in the app, go to
 **Settings → Scripts**, download the package and install it as described
-there. For the day editor you need app **0.8.0 or newer**, for copying a
-zone **0.9.0 or newer**; had the package already from an older app version?
-Download it again and restart Home Assistant. The cards talk to the app through the package's REST commands, so
+there. The weekly schedule card needs app **0.10.0 or newer**; had the
+package already from an older app version? Download it again and restart
+Home Assistant. The cards talk to the app through the package's REST commands, so
 they also work in the companion app.
 
 *The pictures below are mock-ups with example data.*
@@ -59,29 +59,35 @@ the colour hardly changes.
 
 ![Weekly schedule](docs/images/schedule.png)
 
+It works like the web page of the app: what you change is first a **draft**.
+A dot (•) at a zone button and at a day shows where drafts are. Nothing goes
+to evohome until you apply the proposal. Drafts live only in the card: they
+are gone when you reload the page.
+
 Editing happens in one panel below the days. It starts folded: the
 **square** unfolds it (on today), the **dash** folds it again.
 
-**Edit the switchpoints of a day:** click a day. You get its switchpoints:
-change a time or temperature, remove a point with **✕**, or add one with
-**+ Point** (at most 6 per day). With the day chips you choose the days that
-get these points; the line below the chips names them. Days that are not
-selected stay as they are. Then **Propose**.
+**Edit a day:** click a day. Change a time or temperature, remove a point
+with **✕**, or add one with **+ Point** (at most 6 per day). **Copy to**:
+choose other days (or Mon–Fri, all) and click **Copy**; they get exactly the
+points of this day.
 
 ![The day editor](docs/images/day-editor.png)
 
-The card shows each changed day before (NOW) and after (NEW): the changed
-part of the bar is framed and new switchpoints are **bold**. Only **Apply**
-writes it to evohome (after a backup in the app; this often takes 20 to 40
-seconds). **Cancel** drops the proposal.
-
-![A proposal: before and after](docs/images/proposal.png)
-
-**Copy the whole zone:** at the bottom of the panel, **Copy the whole zone
-… to…**. Choose one or more zones → **Propose**: the proposal shows every
-zone that changes, then **Apply** as above.
+**Copy the whole zone:** **Copy the whole zone … to…**, choose one or more
+zones and click **Copy**. They get the whole (draft) schedule of this zone
+as a draft. **Discard the changes in …** drops the drafts of the shown zone.
 
 ![Copying a zone](docs/images/copy.png)
+
+**Apply:** as soon as there are drafts, a bar names the zones with changes.
+**Review proposal** shows each changed day per zone before (NOW) and after
+(NEW): the changed part of the bar is framed and new switchpoints are
+**bold**. Only **Apply** writes it to evohome (after a backup in the app;
+this often takes 20 to 40 seconds). **Cancel** closes the proposal; the
+drafts stay. **Discard all** drops every draft at once.
+
+![A proposal: before and after](docs/images/proposal.png)
 
 ### Evohome log
 

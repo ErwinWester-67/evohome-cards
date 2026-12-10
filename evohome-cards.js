@@ -7,10 +7,10 @@
  *   evohome integration; no other cards are needed. With the Evohome Planner
  *   app it also shows a shield when the guard reverts a manual temperature,
  *   and today's schedule.
- * - evohome-schedule-card: the weekly schedule of a zone, editing the
- *   switchpoints of a day and copying the whole zone to other zones (propose,
- *   then apply). Needs the Evohome Planner app (0.8.0 or newer; 0.9.0 for
- *   copying) and its package.
+ * - evohome-schedule-card: the weekly schedule of a zone, as on the app's web
+ *   page: edit days, copy days and zones as drafts (a dot shows where), then
+ *   one proposal for all of them. Needs the Evohome Planner app 0.10.0 or
+ *   newer and its package.
  * - evohome-log-card: what the Evohome Planner guard did (starts folded).
  *   Needs the app and its package.
  *
@@ -19,7 +19,7 @@
  * https://github.com/ErwinWester-67/evohome-cards  (GPL-3.0)
  */
 
-const CARD_VERSION = "0.6.1";
+const CARD_VERSION = "0.7.0";
 
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 const SHORT_DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
@@ -52,9 +52,7 @@ const TEXT = {
     no_package: "Evohome Planner is niet gevonden. Installeer het package van Evohome Planner (in de app: Instellingen → Scripts) en herstart Home Assistant.",
     unreachable: "Evohome Planner is niet bereikbaar. Draait de app?",
     no_zones: "Geen zones gevonden.",
-    days: "Dagen",
     weekdays: "ma–vr",
-    weekend: "weekend",
     all_days: "alle",
     edit_hint: "Klik op een dag om de schakelpunten te bewerken.",
     edit_schedule: "Schema bewerken",
@@ -63,17 +61,25 @@ const TEXT = {
     expand: "Uitklappen",
     copy_zone: "Hele zone {zone} kopiëren naar…",
     copy_title: "{zone} kopiëren naar…",
-    copy_hint: "Het hele weekschema wordt overgenomen; er wordt nog niets geschreven.",
+    copy_hint: "Het hele weekschema van {zone} (met je wijzigingen) wordt overgenomen als concept. Er wordt nog niets geschreven.",
+    copy_to: "Kopiëren naar",
+    copy: "Kopieer",
+    day_copied: "{day} gekopieerd naar {days}.",
+    zone_copied: "Gekopieerd naar {n} zone(s). Nog niet toegepast: bekijk het voorstel onderaan.",
+    zone_same: "{zones} heeft al dit schema.",
+    reset_zone: "Wijzigingen in {zone} verwerpen",
+    draft_hint: "Wijzigingen zijn een concept (•) tot je het voorstel toepast; ze verdwijnen als je de pagina opnieuw laadt.",
+    changes: "Wijzigingen in: {zones}",
+    review: "Voorstel bekijken",
+    discard_all: "Alles verwerpen",
+    time_taken: "Op dit tijdstip staat al een punt.",
+    needs_drafts: "Hiervoor is Evohome Planner 0.10.0 of nieuwer nodig, met het opnieuw gedownloade package.",
     choose_zones: "Kies minstens één zone.",
     no_other_zones: "Er zijn geen andere zones.",
-    needs_copy: "Kopiëren vraagt Evohome Planner 0.9.0 of nieuwer, met het opnieuw gedownloade package.",
     add_point: "+ Punt",
     remove_point: "Punt verwijderen",
     max_points: "Hoogstens 6 punten per dag.",
-    apply_to: "Deze punten komen op: {days}. Dagen die niet aan staan blijven zoals ze zijn.",
-    needs_update: "Hiervoor is Evohome Planner 0.8.0 of nieuwer nodig, met het opnieuw gedownloade package.",
     choose_days: "Kies minstens één dag.",
-    propose: "Voorstel",
     apply: "Toepassen",
     cancel: "Annuleren",
     applying: "Bezig met toepassen… dit duurt vaak 20 tot 40 seconden.",
@@ -161,9 +167,7 @@ const TEXT = {
     no_package: "Evohome Planner was not found. Install the Evohome Planner package (in the app: Settings → Scripts) and restart Home Assistant.",
     unreachable: "Evohome Planner cannot be reached. Is the app running?",
     no_zones: "No zones found.",
-    days: "Days",
     weekdays: "Mon–Fri",
-    weekend: "weekend",
     all_days: "all",
     edit_hint: "Click a day to edit its switchpoints.",
     edit_schedule: "Edit the schedule",
@@ -172,17 +176,25 @@ const TEXT = {
     expand: "Expand",
     copy_zone: "Copy the whole zone {zone} to…",
     copy_title: "Copy {zone} to…",
-    copy_hint: "The whole weekly schedule is copied; nothing is written yet.",
+    copy_hint: "The whole weekly schedule of {zone} (with your changes) is copied as a draft. Nothing is written yet.",
+    copy_to: "Copy to",
+    copy: "Copy",
+    day_copied: "{day} copied to {days}.",
+    zone_copied: "Copied to {n} zone(s). Not applied yet: review the proposal at the bottom.",
+    zone_same: "{zones} already has this schedule.",
+    reset_zone: "Discard the changes in {zone}",
+    draft_hint: "Changes are a draft (•) until you apply the proposal; they are gone when you reload the page.",
+    changes: "Changes in: {zones}",
+    review: "Review proposal",
+    discard_all: "Discard all",
+    time_taken: "There is already a point at this time.",
+    needs_drafts: "This needs Evohome Planner 0.10.0 or newer, with the package downloaded again.",
     choose_zones: "Choose at least one zone.",
     no_other_zones: "There are no other zones.",
-    needs_copy: "Copying needs Evohome Planner 0.9.0 or newer, with the package downloaded again.",
     add_point: "+ Point",
     remove_point: "Remove point",
     max_points: "At most 6 points per day.",
-    apply_to: "These points will be set on: {days}. Days that are not selected stay as they are.",
-    needs_update: "This needs Evohome Planner 0.8.0 or newer, with the package downloaded again.",
     choose_days: "Choose at least one day.",
-    propose: "Propose",
     apply: "Apply",
     cancel: "Cancel",
     applying: "Applying… this often takes 20 to 40 seconds.",
@@ -685,6 +697,10 @@ const PANEL_STYLE = `<style>
   .points { grid-column: 2; font-size: 11px; color: var(--secondary-text-color); }
   .points b { color: var(--primary-text-color); }
   .zone-name { font-size: 13px; font-weight: 500; margin-top: 8px; }
+  .dot { color: var(--primary-color); font-weight: 700; margin-left: 3px; }
+  .chip.on .dot { color: inherit; }
+  .changes { margin-top: 12px; padding: 8px 10px; border-radius: 8px; font-size: 13px;
+             background: var(--secondary-background-color); border-left: 3px solid var(--primary-color); }
   .point { display: flex; align-items: center; gap: 6px; margin: 4px 0; }
   .point button.icon { font: inherit; border: none; background: none; color: var(--secondary-text-color);
                        cursor: pointer; padding: 2px 6px; font-size: 15px; }
@@ -738,11 +754,11 @@ function foldButton(tx, open) {
     + `<span class="${open ? "dash" : "square"}"></span></button>`;
 }
 
-// A row of chips: items [{value, label}], the chosen values marked "on".
+// A row of chips: items [{value, label, dot}], the chosen values marked "on"; a dot marks drafts.
 function chipsHtml(items, chosen, action, { quick = false, disabled = false } = {}) {
-  return items.map(({ value, label }) => {
+  return items.map(({ value, label, dot = false }) => {
     const classes = ["chip", quick && "quick", chosen.includes(value) && "on"].filter(Boolean).join(" ");
-    return `<button class="${classes}" data-action="${action}" data-value="${esc(value)}"${disabled ? " disabled" : ""}>${esc(label)}</button>`;
+    return `<button class="${classes}" data-action="${action}" data-value="${esc(value)}"${disabled ? " disabled" : ""}>${esc(label)}${dot ? '<span class="dot">•</span>' : ""}</button>`;
   }).join("");
 }
 
@@ -757,43 +773,80 @@ function runAction(card, actions, e) {
 }
 
 // --- weekly schedule card -------------------------------------------------
+// As on the web page of the app: changes are drafts per zone (a dot marks
+// the zone and the day), copied days and zones too; one proposal applies
+// them all. Drafts live only in the card's memory.
 
 const SCHEDULE_DEFAULTS = { language: "auto" };
 const MAX_POINTS = 6;
+const STEP = 10;  // minutes
+const WEEKDAYS = [0, 1, 2, 3, 4];
+const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
 
 const timeText = (minute) =>
   `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`;
+const clone = (value) => JSON.parse(JSON.stringify(value));
+
+// A schedule as the card keeps it: every day sorted, temperatures as numbers.
+function normalSchedule(schedule) {
+  const out = {};
+  for (const day of DAYS) {
+    out[day] = (schedule?.[day] || [])
+      .map((p) => ({ time: p.time, temperature: Number(p.temperature) }))
+      .sort((a, b) => toMinutes(a.time) - toMinutes(b.time));
+  }
+  return out;
+}
+const sameDay = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const sameSchedule = (a, b) => DAYS.every((day) => sameDay(a?.[day], b?.[day]));
+
+// A point at 00:00 that only repeats where the day before ends changes
+// nothing; the editor leaves it out (it goes when the day is edited).
+function hiddenMidnight(schedule, i) {
+  const points = schedule[DAYS[i]];
+  return points.length > 1 && toMinutes(points[0].time) === 0
+    && points[0].temperature === Number(dayBar(schedule, i)[0][1]);
+}
 
 // What the buttons do (this = the card). After an action the card redraws.
 const SCHEDULE_ACTIONS = {
   zone(id) { this._selectZone(id); },
   edit(day) { this._openDay(Number(day)); },
   fold() {
-    if (this._s.panel) this._closePanel();
+    if (this._s.panel) this._s.panel = null;
     else this._openDay(todayIndex());
+    this._s.result = null;
   },
   // Day editor
   add() {
-    const points = this._s.panel.points;
-    const last = points[points.length - 1];
-    const minute = last ? Math.min(toMinutes(last.time) + 60, 1430) : 420;
-    points.push({ time: timeText(minute), temperature: last ? last.temperature : 20 });
-    this._s.proposal = null;
+    this._editDay((points) => {
+      const used = new Set(points.map((p) => toMinutes(p.time)));
+      const last = points[points.length - 1];
+      let at = last ? Math.min(toMinutes(last.time) + 60, 1440 - STEP) : 420;
+      while (used.has(at) && at > 0) at -= STEP;
+      points.push({ time: timeText(at), temperature: last ? last.temperature : 20 });
+    });
   },
-  remove(n) {
-    this._s.panel.points.splice(Number(n), 1);
-    this._s.proposal = null;
-  },
-  day(i) { this._toggle("days", Number(i)); },
+  remove(n) { this._editDay((points) => points.splice(Number(n), 1)); },
+  day(i) { this._toggle("to", Number(i)); },
   days(list) {
-    this._s.panel.days = list.split(",").map(Number);
-    this._s.proposal = null;
+    const day = this._s.panel.day;
+    this._s.panel.to = list.split(",").map(Number).filter((i) => i !== day);
   },
-  // Copying the zone
-  copy() { this._openCopy(); },
+  copy_days() { this._copyDays(); },
+  // Whole zone
+  copy_zone() { this._openCopy(); },
   to(id) { this._toggle("to", id); },
-  // Proposal
-  propose() { this._propose(); },
+  copy_go() { this._copyZone(); },
+  reset_zone() {
+    delete this._s.drafts[this._s.zoneId];
+    this._s.result = null;
+  },
+  // All drafts
+  review() { this._propose(); },
+  discard() {
+    Object.assign(this._s, { drafts: {}, proposal: null, result: null });
+  },
   apply() { this._apply(); },
   cancel() { this._s.proposal = null; },  // the app forgets it after 30 minutes
 };
@@ -811,11 +864,13 @@ class EvohomeScheduleCard extends HTMLElement {
     this._config = { ...SCHEDULE_DEFAULTS, ...(config || {}) };
     this._started = false;
     this._s = {
-      zones: null,   // [{zone_id, name}] for the zone buttons and copying
-      zone: null,    // what we ask the app for (zone id, or the configured name)
-      zoneId: null,  // the zone id the app answered with
-      name: "", schedule: null, error: "", loading: true,
-      // The panel: null (folded), {kind: "day", day, days, points} or {kind: "copy", to}.
+      zones: null,     // [{zone_id, name}] for the zone buttons and copying
+      zone: null,      // what we ask the app for (zone id, or the configured name)
+      zoneId: null,    // the zone id the app answered with
+      saved: {},       // zone id -> {name, schedule} as evohome has it
+      drafts: {},      // zone id -> edited schedule (only while it differs)
+      error: "", loading: true,
+      // The panel: null (folded), {kind: "day", day, to: [days]} or {kind: "copy", to: [zone ids]}.
       panel: null,
       proposal: null, busy: false, result: null,
     };
@@ -844,6 +899,18 @@ class EvohomeScheduleCard extends HTMLElement {
 
   // --- data ---------------------------------------------------------------
 
+  _current(id) {
+    return this._s.drafts[id] || this._s.saved[id]?.schedule;
+  }
+
+  _changed(id) {
+    return Boolean(this._s.drafts[id]);
+  }
+
+  _name(id) {
+    return this._s.saved[id]?.name || this._s.zones?.find((z) => z.zone_id === id)?.name || id;
+  }
+
   async _start() {
     this._started = true;
     const s = this._s;
@@ -867,6 +934,13 @@ class EvohomeScheduleCard extends HTMLElement {
     this._s.zones = answer.zones || [];
   }
 
+  // The saved schedule of a zone (from evohome, through the app); kept.
+  async _fetch(zone) {
+    const answer = await callPlanner(this._hass, "evohome_planner_schedule", { zone });
+    this._s.saved[answer.zone_id] = { name: answer.name, schedule: normalSchedule(answer.schedule) };
+    return answer.zone_id;
+  }
+
   async _loadSchedule() {
     const s = this._s;
     if (!s.zone) {
@@ -878,37 +952,47 @@ class EvohomeScheduleCard extends HTMLElement {
     s.loading = true;
     this._render();
     try {
-      const answer = await callPlanner(this._hass, "evohome_planner_schedule", { zone: s.zone });
-      s.schedule = answer.schedule;
-      s.name = answer.name;
-      s.zoneId = answer.zone_id;
+      s.zoneId = this._s.saved[s.zone] ? s.zone : await this._fetch(s.zone);
       s.error = "";
     } catch (err) {
-      s.schedule = null;
+      s.zoneId = null;
       s.error = errorText(this._tx, err);
     }
     s.loading = false;
     this._render();
   }
 
+  // Changes the draft of the shown zone; a draft equal to evohome goes away.
+  _editDraft(change) {
+    const s = this._s;
+    const id = s.zoneId;
+    const draft = clone(this._current(id));
+    change(draft);
+    const normal = normalSchedule(draft);
+    if (sameSchedule(normal, s.saved[id].schedule)) delete s.drafts[id];
+    else s.drafts[id] = normal;
+    s.proposal = null;
+  }
+
+  // Changes the points of the open day, as the editor shows them.
+  _editDay(change) {
+    const i = this._s.panel.day;
+    this._editDraft((draft) => {
+      const points = draft[DAYS[i]];
+      if (hiddenMidnight(normalSchedule(draft), i)) points.shift();
+      change(points);
+    });
+  }
+
   // --- panel ----------------------------------------------------------------
 
-  // The points of a day, without a point at 00:00 that only repeats where the
-  // day before ends (as the week rows show it); saving then tidies it away.
   _openDay(i) {
-    const s = this._s;
-    const points = (s.schedule?.[DAYS[i]] || []).map((p) => ({ time: p.time, temperature: Number(p.temperature) }));
-    const carry = Number(dayBar(s.schedule, i)[0][1]);
-    if (points.length > 1 && toMinutes(points[0].time) === 0 && points[0].temperature === carry) points.shift();
-    s.panel = { kind: "day", day: i, days: [i], points: points.length ? points : [{ time: "07:00", temperature: 20 }] };
-    s.proposal = null;
-    s.result = null;
+    Object.assign(this._s, { panel: { kind: "day", day: i, to: [] }, result: null });
   }
 
   async _openCopy() {
     const s = this._s;
     s.panel = { kind: "copy", to: [] };
-    s.proposal = null;
     s.result = null;
     if (s.zones) return;
     // A card with a fixed zone has no zone list yet.
@@ -920,82 +1004,96 @@ class EvohomeScheduleCard extends HTMLElement {
     this._render();
   }
 
-  _closePanel() {
-    Object.assign(this._s, { panel: null, proposal: null, result: null });
-  }
-
-  // Adds or removes a value of a list in the panel (days or target zones).
+  // Adds or removes a value of the panel's list (days or zones to copy to).
   _toggle(list, value) {
     const panel = this._s.panel;
     panel[list] = panel[list].includes(value)
       ? panel[list].filter((v) => v !== value)
       : [...panel[list], value].sort();
-    this._s.proposal = null;
   }
 
-  // Another zone; the panel stays open on the same day (or on copying).
+  // Another zone; its drafts stay. The panel stays open on the same day (or on copying).
   async _selectZone(id) {
     const s = this._s;
-    if (id === s.zone) return;
+    if (id === s.zoneId) return;
     const panel = s.panel;
-    Object.assign(s, { zone: id, panel: null, proposal: null, result: null });
+    Object.assign(s, { zone: id, panel: null, result: null });
     await this._loadSchedule();
     if (panel?.kind === "day") this._openDay(panel.day);
     else if (panel?.kind === "copy") s.panel = { kind: "copy", to: [] };
     this._render();
   }
 
-  // --- propose and apply ----------------------------------------------------
-
-  // The REST command and its data for the open panel, or an error text.
-  _request() {
+  _copyDays() {
     const s = this._s;
     const tx = this._tx;
-    const p = s.panel;
-    if (p.kind === "copy") {
-      if (!p.to.length) return { error: tx.choose_zones };
-      return { service: "evohome_planner_copy", data: { zone: s.zoneId || s.zone, to: p.to.join(",") } };
+    const { day, to } = s.panel;
+    if (!to.length) {
+      s.result = { error: tx.choose_days };
+      return;
     }
-    if (!p.days.length) return { error: tx.choose_days };
-    // The API is English: days as mon,tue,...; times as HH:MM.
-    return {
-      service: "evohome_planner_propose",
-      data: {
-        zone: s.zone,
-        days: p.days.map((i) => SHORT_DAYS[i]).join(","),
-        points: p.points.map((pt) => ({ time: pt.time, temperature: Number(pt.temperature) })),
-      },
-    };
+    this._editDraft((draft) => {
+      for (const i of to) draft[DAYS[i]] = clone(draft[DAYS[day]]);
+    });
+    s.result = { ok: tx.day_copied.replace("{day}", tx.day_long[day]).replace("{days}", to.map((i) => tx.day_short[i]).join(", ")) };
+    s.panel.to = [];
   }
 
-  async _propose() {
+  // The whole (draft) schedule of this zone becomes the draft of the others.
+  async _copyZone() {
     const s = this._s;
     const tx = this._tx;
-    const request = this._request();
-    s.result = null;
-    if (request.error) {
-      s.result = { error: request.error };
+    const targets = s.panel.to;
+    if (!targets.length) {
+      s.result = { error: tx.choose_zones };
       return;
     }
     s.busy = true;
     this._render();
+    const source = this._current(s.zoneId);
+    const same = [];
     try {
-      const answer = await callPlanner(this._hass, request.service, request.data);
-      if (answer.changes?.length) s.proposal = answer;
-      else s.result = { ok: tx.no_changes };
+      for (const id of targets) {
+        if (!s.saved[id]) await this._fetch(id);
+        if (sameSchedule(source, s.saved[id].schedule)) {
+          delete s.drafts[id];
+          same.push(this._name(id));
+        } else {
+          s.drafts[id] = clone(source);
+        }
+      }
+      const copied = targets.length - same.length;
+      s.result = { ok: [copied ? tx.zone_copied.replace("{n}", copied) : "",
+        same.length ? tx.zone_same.replace("{zones}", same.join(", ")) : ""].filter(Boolean).join(" ") };
+      s.panel.to = [];
+      s.proposal = null;
     } catch (err) {
-      s.result = { error: this._oldAppText(err, request.service) || errorText(tx, err) };
+      s.result = { error: errorText(tx, err) };
     }
     s.busy = false;
     this._render();
   }
 
-  // An older app or package: no copy command, or no "points" (asks for from/to).
-  _oldAppText(err, service) {
-    if (!(err instanceof PlannerError)) return "";
-    if (service === "evohome_planner_copy" && err.kind === "no_package") return this._tx.needs_copy;
-    if (service === "evohome_planner_propose" && err.code === "missing_field") return this._tx.needs_update;
-    return "";
+  // --- propose and apply ----------------------------------------------------
+
+  async _propose() {
+    const s = this._s;
+    const tx = this._tx;
+    const changes = Object.entries(s.drafts).map(([zone, schedule]) => ({ zone, schedule }));
+    s.result = null;
+    s.busy = true;
+    this._render();
+    try {
+      const answer = await callPlanner(this._hass, "evohome_planner_propose_schedules", { changes });
+      if (answer.changes?.length) s.proposal = answer;
+      else s.result = { ok: tx.no_changes };
+    } catch (err) {
+      // An older app or package has no such command.
+      const old = err instanceof PlannerError && err.kind === "no_package";
+      s.result = { error: old ? tx.needs_drafts : errorText(tx, err) };
+    }
+    s.busy = false;
+    this._render();
   }
 
   async _apply() {
@@ -1008,44 +1106,49 @@ class EvohomeScheduleCard extends HTMLElement {
       s.result = answer.ok
         ? { ok: tx.applied }
         : { error: `${tx.applied_problems}\n${(answer.problems || []).join("\n")}` };
-      if (answer.ok) s.panel = null;
     } catch (err) {
       s.result = { error: errorText(tx, err) };
     }
+    // Read evohome again. A draft that now equals evohome was written; the
+    // others (not written, or not applied at all) stay.
+    s.saved = {};
     s.proposal = null;
-    s.busy = false;
     await this._loadSchedule();
+    for (const id of Object.keys(s.drafts)) {
+      try {
+        if (!s.saved[id]) await this._fetch(id);
+        if (sameSchedule(s.drafts[id], s.saved[id].schedule)) delete s.drafts[id];
+      } catch (err) { /* keep the draft */ }
+    }
+    s.busy = false;
+    this._render();
   }
 
   // --- drawing --------------------------------------------------------------
 
-  _dayRow(lang, bar, label, { today = false, tag = "", compare = null, edit = null, selected = false } = {}) {
+  _dayRow(lang, bar, label, { today = false, tag = "", compare = null, edit = null, selected = false, dot = false } = {}) {
     const now = today ? `<div class="now" style="left:${nowPercent()}%"></div>` : "";
     const diffs = compare ? changedRanges(compare, bar).map(([a, b]) =>
       `<div class="diff" style="left:${(a / 1440) * 100}%;width:${((b - a) / 1440) * 100}%"></div>`).join("") : "";
     const classes = ["day", today && "today", edit !== null && "edit", selected && "selected"].filter(Boolean).join(" ");
     return `<div class="${classes}"${edit !== null ? ` data-action="edit" data-value="${edit}"` : ""}>
-        <span class="label">${esc(label)}</span>
+        <span class="label">${esc(label)}${dot ? '<span class="dot">•</span>' : ""}</span>
         <div class="bar" style="background:${barGradient(bar)}">${ticksHtml(bar)}${diffs}${now}</div>
         <span class="points">${tag ? `<span class="tag">${esc(tag)}</span> ` : ""}${pointsHtml(lang, bar, compare)}</span>
       </div>`;
   }
 
-  // Before and after for every zone in the proposal. Days that are not in it
-  // equal the shown schedule: for this zone because they do not change, for a
-  // zone it is copied to because it gets exactly this schedule.
+  // Before and after for every zone in the proposal.
   _proposalHtml(tx, lang) {
     const s = this._s;
     const changes = s.proposal.changes;
     const zones = changes.map((change) => {
-      const before = { ...s.schedule };
-      const after = { ...s.schedule };
+      const before = { ...(s.saved[change.zone_id]?.schedule || {}) };
+      const after = { ...(this._current(change.zone_id) || {}) };
       for (const [day, d] of Object.entries(change.days)) {
         before[day] = d.before;
         after[day] = d.after;
       }
-      const heading = changes.length > 1 || change.zone_id !== s.zoneId
-        ? `<div class="zone-name">${esc(change.name)}</div>` : "";
       const rows = DAYS.filter((day) => change.days[day]).map((day) => {
         const i = DAYS.indexOf(day);
         const old = dayBar(before, i);
@@ -1055,7 +1158,7 @@ class EvohomeScheduleCard extends HTMLElement {
         return this._dayRow(lang, old, tx.day_short[i] ?? day, { tag: tx.before })
           + this._dayRow(lang, now, "", { tag: tx.after, compare: old }) + same;
       }).join("");
-      return heading + rows;
+      return `<div class="zone-name">${esc(change.name)}</div>${rows}`;
     }).join("");
     const disabled = s.busy ? "disabled" : "";
     return `<div class="proposal">
@@ -1069,65 +1172,79 @@ class EvohomeScheduleCard extends HTMLElement {
       </div>`;
   }
 
-  // "Propose", or the open proposal.
-  _actionHtml(tx, lang) {
+  // The bar with the zones that have drafts, or the open proposal.
+  _changesHtml(tx, lang) {
     const s = this._s;
     if (s.proposal) return this._proposalHtml(tx, lang);
-    return `<div class="buttons">
-        <button class="main" data-action="propose" ${s.busy ? "disabled" : ""}>${esc(tx.propose)}</button>
-        ${s.busy ? `<div class="spinner"></div>` : ""}</div>`;
+    const ids = Object.keys(s.drafts);
+    if (!ids.length) return "";
+    const disabled = s.busy ? "disabled" : "";
+    return `<div class="changes">
+        <div>${esc(tx.changes.replace("{zones}", ids.map((id) => this._name(id)).join(", ")))}</div>
+        <div class="buttons">
+          <button class="main" data-action="review" ${disabled}>${esc(tx.review)}</button>
+          <button class="second" data-action="discard" ${disabled}>${esc(tx.discard_all)}</button>
+          ${s.busy ? `<div class="spinner"></div>` : ""}
+        </div>
+      </div>`;
   }
 
   _zoneButtons() {
     const s = this._s;
     if (!s.zones?.length || this._config.zone) return "";
-    const items = s.zones.map((z) => ({ value: z.zone_id, label: z.name }));
-    return `<div class="zones">${chipsHtml(items, [s.zone], "zone", { disabled: s.busy })}</div>`;
+    const items = s.zones.map((z) => ({ value: z.zone_id, label: z.name, dot: this._changed(z.zone_id) }));
+    return `<div class="zones">${chipsHtml(items, [s.zoneId], "zone", { disabled: s.busy })}</div>`;
   }
 
-  _dayPanel(tx, lang) {
+  _dayPanel(tx) {
     const s = this._s;
     const p = s.panel;
     const disabled = s.busy ? "disabled" : "";
-    const rows = p.points.map((pt, n) => `<div class="point">
+    const schedule = this._current(s.zoneId);
+    const points = schedule[DAYS[p.day]].slice(hiddenMidnight(schedule, p.day) ? 1 : 0);
+    const rows = points.map((pt, n) => `<div class="point">
         <input type="time" step="600" data-point="${n}" data-part="time" value="${esc(pt.time)}" ${disabled}>
         <input type="number" min="5" max="35" step="0.5" data-point="${n}" data-part="temperature" value="${esc(pt.temperature)}" ${disabled}> °C
-        <button class="icon" data-action="remove" data-value="${n}" title="${esc(tx.remove_point)}" aria-label="${esc(tx.remove_point)}" ${disabled}>✕</button>
+        <button class="icon" data-action="remove" data-value="${n}" title="${esc(tx.remove_point)}" aria-label="${esc(tx.remove_point)}" ${points.length <= 1 ? "disabled" : disabled}>✕</button>
       </div>`).join("");
-    const full = p.points.length >= MAX_POINTS;
-    const days = tx.day_short.map((label, i) => ({ value: i, label }));
-    const quick = [["weekdays", [0, 1, 2, 3, 4]], ["weekend", [5, 6]], ["all_days", [0, 1, 2, 3, 4, 5, 6]]]
+    const full = points.length >= MAX_POINTS;
+    const others = tx.day_short.map((label, i) => ({ value: i, label })).filter(({ value }) => value !== p.day);
+    const quick = [["weekdays", WEEKDAYS], ["all_days", ALL_DAYS]]
       .map(([key, list]) => ({ value: list.join(","), label: tx[key] }));
-    const applyTo = tx.apply_to.replace("{days}", p.days.map((i) => tx.day_short[i]).join(", ") || "—");
+    const name = this._name(s.zoneId);
     return `${rows}
       <div class="row"><button class="second" data-action="add" ${full || s.busy ? "disabled" : ""}>${esc(tx.add_point)}</button>
         ${full ? `<span class="hint">${esc(tx.max_points)}</span>` : ""}</div>
-      <div class="row"><span class="name">${esc(tx.days)}</span>
-        ${chipsHtml(days, p.days, "day", { disabled: s.busy })}${chipsHtml(quick, [], "days", { quick: true, disabled: s.busy })}</div>
-      <div class="hint">${esc(applyTo)}</div>
-      ${this._actionHtml(tx, lang)}
-      <div class="copy"><button class="second" data-action="copy" ${disabled}>${esc(tx.copy_zone.replace("{zone}", s.name))}</button></div>`;
+      <div class="row"><span class="name">${esc(tx.copy_to)}</span>
+        ${chipsHtml(others, p.to, "day", { disabled: s.busy })}${chipsHtml(quick, [], "days", { quick: true, disabled: s.busy })}
+        <button class="second" data-action="copy_days" ${disabled}>${esc(tx.copy)}</button></div>
+      <div class="hint">${esc(tx.draft_hint)}</div>
+      <div class="copy buttons">
+        <button class="second" data-action="copy_zone" ${disabled}>${esc(tx.copy_zone.replace("{zone}", name))}</button>
+        ${this._changed(s.zoneId) ? `<button class="second" data-action="reset_zone" ${disabled}>${esc(tx.reset_zone.replace("{zone}", name))}</button>` : ""}
+      </div>`;
   }
 
-  _copyPanel(tx, lang) {
+  _copyPanel(tx) {
     const s = this._s;
     if (!s.zones) return `<div class="msg">${esc(tx.loading)}</div>`;
     const others = s.zones.filter((z) => z.zone_id !== s.zoneId).map((z) => ({ value: z.zone_id, label: z.name }));
     if (!others.length) return `<div class="msg">${esc(tx.no_other_zones)}</div>`;
     return `<div class="row">${chipsHtml(others, s.panel.to, "to", { disabled: s.busy })}</div>
-      <div class="hint">${esc(tx.copy_hint)}</div>
-      ${this._actionHtml(tx, lang)}`;
+      <div class="hint">${esc(tx.copy_hint.replace("{zone}", this._name(s.zoneId)))}</div>
+      <div class="buttons"><button class="second" data-action="copy_go" ${s.busy ? "disabled" : ""}>${esc(tx.copy)}</button>
+        ${s.busy ? `<div class="spinner"></div>` : ""}</div>`;
   }
 
-  _panelHtml(tx, lang) {
+  _panelHtml(tx) {
     const s = this._s;
     const p = s.panel;
     const title = !p ? tx.edit_schedule
       : p.kind === "day" ? tx.edit_day.replace("{day}", tx.day_long[p.day])
-      : tx.copy_title.replace("{zone}", s.name);
+      : tx.copy_title.replace("{zone}", this._name(s.zoneId));
     const head = `<div class="subhead"><span class="subtitle">${esc(title)}</span>${s.busy ? "" : foldButton(tx, Boolean(p))}</div>`;
     if (!p) return head;
-    return head + (p.kind === "day" ? this._dayPanel(tx, lang) : this._copyPanel(tx, lang));
+    return head + (p.kind === "day" ? this._dayPanel(tx) : this._copyPanel(tx));
   }
 
   _render() {
@@ -1143,24 +1260,29 @@ class EvohomeScheduleCard extends HTMLElement {
     const lang = languageOf(this._config, this._hass);
     const tx = TEXT[lang];
     const title = this._config.title || tx.schedule_title;
+    const schedule = s.zoneId && this._current(s.zoneId);
 
     let body;
     if (s.loading) {
       body = `<div class="msg">${esc(tx.loading)}</div>`;
-    } else if (!s.schedule) {
+    } else if (!schedule) {
       body = `<div class="error">${esc(s.error || tx.no_zones)}</div>`;
     } else {
       const today = todayIndex();
+      const saved = s.saved[s.zoneId].schedule;
       const selected = s.panel?.kind === "day" ? s.panel.day : null;
-      const week = DAYS.map((d, i) => this._dayRow(lang, dayBar(s.schedule, i), tx.day_short[i],
-        { today: i === today, edit: i, selected: selected === i })).join("");
+      const week = DAYS.map((day, i) => this._dayRow(lang, dayBar(schedule, i), tx.day_short[i], {
+        today: i === today, edit: i, selected: selected === i, dot: !sameDay(schedule[day], saved[day]),
+      })).join("");
       const result = s.result?.error ? `<div class="error">${esc(s.result.error)}</div>`
         : s.result?.ok ? `<div class="ok">${esc(s.result.ok)}</div>` : "";
       body = `${week}
         <div class="hint">${esc(tx.edit_hint)}</div>
-        <div class="form">${this._panelHtml(tx, lang)}${result}</div>`;
+        <div class="form">${this._panelHtml(tx)}${result}</div>
+        ${this._changesHtml(tx, lang)}`;
     }
-    const fixedName = this._config.zone && s.name ? `<span>${esc(s.name)}</span>` : "";
+    const fixedName = this._config.zone && s.zoneId
+      ? `<span>${esc(this._name(s.zoneId))}${this._changed(s.zoneId) ? '<span class="dot">•</span>' : ""}</span>` : "";
     this.shadowRoot.innerHTML = `${PANEL_STYLE}<ha-card>
         <div class="head"><span class="title">${esc(title)}</span>${fixedName}</div>
         ${this._zoneButtons()}
@@ -1168,19 +1290,29 @@ class EvohomeScheduleCard extends HTMLElement {
       </ha-card>`;
   }
 
-  // Typing in a switchpoint (no redraw, so the field keeps its focus).
+  // A switchpoint's time or temperature: straight into the draft.
   _change(e) {
     const s = this._s;
     const { point, part } = e.target.dataset || {};
-    if (point === undefined || s.panel?.kind !== "day") return;
-    const p = s.panel.points[Number(point)];
-    if (p) p[part] = part === "temperature" ? Number(e.target.value) : e.target.value;
+    if (point === undefined || s.panel?.kind !== "day" || s.busy) return;
+    const n = Number(point);
     s.result = null;
-    // A changed point makes an open proposal outdated.
-    if (s.proposal) {
-      s.proposal = null;
-      this._render();
+    if (part === "time") {
+      let minute = Math.round(toMinutes(e.target.value || "00:00") / STEP) * STEP;
+      if (minute >= 1440) minute = 1440 - STEP;
+      const time = timeText(minute);
+      const schedule = this._current(s.zoneId);
+      const points = schedule[DAYS[s.panel.day]].slice(hiddenMidnight(schedule, s.panel.day) ? 1 : 0);
+      if (points.some((p, j) => j !== n && p.time === time)) {
+        s.result = { error: this._tx.time_taken };
+      } else {
+        this._editDay((pts) => { pts[n].time = time; });
+      }
+    } else {
+      const temperature = Math.max(5, Math.min(35, Math.round(Number(e.target.value) * 2) / 2));
+      if (Number.isFinite(temperature)) this._editDay((pts) => { pts[n].temperature = temperature; });
     }
+    this._render();
   }
 }
 

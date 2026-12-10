@@ -44,9 +44,9 @@ Zonder de app laat de kaart dit gewoon weg.
 Deze twee kaarten hebben de app [Evohome Planner](https://github.com/ErwinWester-67/HA-Evohome)
 nodig **en het package ervan** in Home Assistant: ga in de app naar
 **Instellingen → Scripts**, download het package en installeer het zoals daar
-beschreven. Voor de dag-editor heb je app **0.8.0 of nieuwer** nodig, voor
-een zone kopiëren **0.9.0 of nieuwer**; had je het package al van een oudere
-versie? Download het dan opnieuw en herstart Home Assistant. De kaarten praten via de REST-commando's van het package met
+beschreven. De weekschemakaart heeft app **0.10.0 of nieuwer** nodig; had je
+het package al van een oudere versie? Download het dan opnieuw en herstart
+Home Assistant. De kaarten praten via de REST-commando's van het package met
 de app, dus ze werken ook in de Home Assistant-app op je telefoon.
 
 *De afbeeldingen hieronder zijn mock-ups met voorbeeldgegevens, in het Engels.*
@@ -59,29 +59,38 @@ waar de kleur nauwelijks verandert.
 
 ![Weekschema](docs/images/schedule.png)
 
+Het werkt zoals de webpagina van de app: wat je wijzigt is eerst een
+**concept**. Een puntje (•) bij een zoneknop en bij een dag toont waar
+concepten zijn. Er gaat niets naar evohome tot je het voorstel toepast.
+Concepten staan alleen in de kaart: ze zijn weg als je de pagina opnieuw
+laadt.
+
 Bewerken gaat in één paneel onder de dagen. Het begint ingeklapt: het
 **vierkantje** klapt het uit (op vandaag), het **streepje** klapt het weer in.
 
-**Schakelpunten van een dag bewerken:** klik op een dag. Je krijgt de
-schakelpunten van die dag: pas een tijd of temperatuur aan, verwijder een punt
-met **✕** of voeg er een toe met **+ Punt** (hoogstens 6 per dag). Met de
-dag-chips kies je de dagen die deze punten krijgen; de regel onder de chips
-noemt ze. Dagen die niet aan staan blijven zoals ze zijn. Daarna **Voorstel**.
+**Een dag bewerken:** klik op een dag. Pas een tijd of temperatuur aan,
+verwijder een punt met **✕** of voeg er een toe met **+ Punt** (hoogstens 6
+per dag). **Kopiëren naar**: kies andere dagen (of ma–vr, alle) en klik op
+**Kopieer**; die krijgen precies de punten van deze dag.
 
 ![De dag-editor](docs/images/day-editor.png)
 
-De kaart toont elke gewijzigde dag vóór (NU) en na (NIEUW): het gewijzigde
-stuk van de balk heeft een kader en nieuwe schakelpunten staan **vet**. Pas
-**Toepassen** schrijft het naar evohome (na een back-up in de app; dat duurt
-vaak 20 tot 40 seconden). **Annuleren** laat het voorstel vallen.
-
-![Een voorstel: vóór en na](docs/images/proposal.png)
-
-**Hele zone kopiëren:** onderaan het paneel staat **Hele zone … kopiëren
-naar…**. Kies één of meer zones → **Voorstel**: het voorstel toont elke zone
-die verandert, daarna **Toepassen** zoals hierboven.
+**Hele zone kopiëren:** **Hele zone … kopiëren naar…**, kies één of meer
+zones en klik op **Kopieer**. Die krijgen het hele (concept)schema van deze
+zone als concept. **Wijzigingen in … verwerpen** gooit de concepten van de
+getoonde zone weg.
 
 ![Een zone kopiëren](docs/images/copy.png)
+
+**Toepassen:** zodra er concepten zijn, noemt een balk de zones met
+wijzigingen. **Voorstel bekijken** toont per zone elke gewijzigde dag vóór
+(NU) en na (NIEUW): het gewijzigde stuk van de balk heeft een kader en nieuwe
+schakelpunten staan **vet**. Pas **Toepassen** schrijft het naar evohome (na
+een back-up in de app; dat duurt vaak 20 tot 40 seconden). **Annuleren**
+sluit het voorstel; de concepten blijven. **Alles verwerpen** gooit alle
+concepten in één keer weg.
+
+![Een voorstel: vóór en na](docs/images/proposal.png)
 
 ### Evohome log (logboek)
 
