@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.4
+
+- Weekly schedule: in "Copy the whole zone … to…" the explanation is above
+  the zone chips.
+
 ## 0.7.3
 
 - Weekly schedule: after **Copy** in "Copy the whole zone … to…" the bar

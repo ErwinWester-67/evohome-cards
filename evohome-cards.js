@@ -19,7 +19,7 @@
  * https://github.com/ErwinWester-67/evohome-cards  (GPL-3.0)
  */
 
-const CARD_VERSION = "0.7.3";
+const CARD_VERSION = "0.7.4";
 
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 const SHORT_DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
@@ -1257,8 +1257,8 @@ class EvohomeScheduleCard extends HTMLElement {
     } else if (p.zoneOpen) {
       const others = s.zones.filter((z) => z.zone_id !== s.zoneId).map((z) => ({ value: z.zone_id, label: z.name }));
       body = !others.length ? `<div class="msg">${esc(tx.no_other_zones)}</div>`
-        : `<div class="row">${chipsHtml(others, p.zoneTo, "to", { disabled: s.busy })}</div>
-          <div class="hint">${esc(tx.copy_hint.replace("{zone}", this._name(s.zoneId)))}</div>
+        : `<div class="hint">${esc(tx.copy_hint.replace("{zone}", this._name(s.zoneId)))}</div>
+          <div class="row">${chipsHtml(others, p.zoneTo, "to", { disabled: s.busy })}</div>
           <div class="row"><button class="main" data-action="copy_go" ${s.busy ? "disabled" : ""}>${esc(tx.copy)}</button>
             ${s.busy ? `<div class="spinner"></div>` : ""}</div>`;
     }
