@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.1
+
+- Weekly schedule: **+ Point**, **Copy** and **Copy the whole zone … to…**
+  have the theme colour, like Apply.
+- The whole head line ("Edit the schedule", "Switchpoints of …", "Log")
+  folds and unfolds, not only the dash or square.
+- Chips that are not chosen are filled and get a coloured border on hover,
+  so it is clearer that they can be clicked.
+- Copying a zone has a button back to the switchpoints of the day.
+
 ## 0.7.0
 
 - Weekly schedule works like the web page of the app: changes are **drafts**

@@ -64,8 +64,9 @@ A dot (•) at a zone button and at a day shows where drafts are. Nothing goes
 to evohome until you apply the proposal. Drafts live only in the card: they
 are gone when you reload the page.
 
-Editing happens in one panel below the days. It starts folded: the
-**square** unfolds it (on today), the **dash** folds it again.
+Editing happens in one panel below the days. It starts folded: click its
+head line (or the **square**) to unfold it on today; the **dash** folds it
+again.
 
 **Edit a day:** click a day. Change a time or temperature, remove a point
 with **✕**, or add one with **+ Point** (at most 6 per day). **Copy to**:
@@ -76,7 +77,8 @@ points of this day.
 
 **Copy the whole zone:** **Copy the whole zone … to…**, choose one or more
 zones and click **Copy**. They get the whole (draft) schedule of this zone
-as a draft. **Discard the changes in …** drops the drafts of the shown zone.
+as a draft. **← Switchpoints of …** goes back to the day. **Discard the
+changes in …** drops the drafts of the shown zone.
 
 ![Copying a zone](docs/images/copy.png)
 
@@ -92,8 +94,8 @@ drafts stay. **Discard all** drops every draft at once.
 ### Evohome log
 
 `custom:evohome-log-card`: what the guard did and every applied schedule
-change, newest first. It starts folded: the square unfolds it, the dash
-folds it. Warnings are shown in orange. It refreshes every minute
+change, newest first. It starts folded: click its head line (or the square) to
+unfold it, the dash folds it. Warnings are shown in orange. It refreshes every minute
 and when something changes. The app keeps the last 100 lines, also after a
 restart.
 

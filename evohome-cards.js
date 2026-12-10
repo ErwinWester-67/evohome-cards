@@ -19,7 +19,7 @@
  * https://github.com/ErwinWester-67/evohome-cards  (GPL-3.0)
  */
 
-const CARD_VERSION = "0.7.0";
+const CARD_VERSION = "0.7.1";
 
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 const SHORT_DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
@@ -706,6 +706,10 @@ const PANEL_STYLE = `<style>
                        cursor: pointer; padding: 2px 6px; font-size: 15px; }
   .point button.icon:hover { color: var(--error-color, #db4437); }
   .subhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  /* A head that folds: the whole line can be clicked. */
+  .foldable { cursor: pointer; border-radius: 8px; margin-left: -6px; margin-right: -6px; padding-left: 6px; padding-right: 6px; }
+  .foldable:hover { background: var(--secondary-background-color); }
+  .foldable:hover button.fold { color: var(--primary-text-color); }
   /* Fold button: a dash folds in, a square folds out. */
   button.fold { display: inline-flex; align-items: center; justify-content: center; flex: none;
                 width: 30px; height: 30px; padding: 0; border: none; border-radius: 6px; background: none;
@@ -717,8 +721,10 @@ const PANEL_STYLE = `<style>
   .copy { border-top: 1px dashed var(--divider-color); margin-top: 12px; padding-top: 10px; }
   .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }
   .row > .name { min-width: 90px; font-size: 13px; }
-  .chip { font: inherit; font-size: 12px; border: 1px solid var(--divider-color); border-radius: 14px;
-          padding: 2px 9px; cursor: pointer; background: none; color: var(--primary-text-color); }
+  /* Chips look clickable: filled, with a border that turns to the theme colour on hover. */
+  .chip { font: inherit; font-size: 12px; border: 1px solid rgba(127, 127, 127, .55); border-radius: 14px;
+          padding: 2px 9px; cursor: pointer; background: var(--secondary-background-color); color: var(--primary-text-color); }
+  .chip:hover:not(:disabled) { border-color: var(--primary-color); }
   .chip.on { background: var(--primary-color); border-color: var(--primary-color); color: var(--text-primary-color, #fff); }
   .chip.quick { border-style: dashed; }
   .zones .chip { font-size: 13px; padding: 4px 12px; }
@@ -836,6 +842,7 @@ const SCHEDULE_ACTIONS = {
   copy_days() { this._copyDays(); },
   // Whole zone
   copy_zone() { this._openCopy(); },
+  back() { this._openDay(this._s.panel.day); },
   to(id) { this._toggle("to", id); },
   copy_go() { this._copyZone(); },
   reset_zone() {
@@ -992,7 +999,8 @@ class EvohomeScheduleCard extends HTMLElement {
 
   async _openCopy() {
     const s = this._s;
-    s.panel = { kind: "copy", to: [] };
+    // Remember the day, to go back to its switchpoints.
+    s.panel = { kind: "copy", to: [], day: s.panel?.day ?? todayIndex() };
     s.result = null;
     if (s.zones) return;
     // A card with a fixed zone has no zone list yet.
@@ -1020,7 +1028,7 @@ class EvohomeScheduleCard extends HTMLElement {
     Object.assign(s, { zone: id, panel: null, result: null });
     await this._loadSchedule();
     if (panel?.kind === "day") this._openDay(panel.day);
-    else if (panel?.kind === "copy") s.panel = { kind: "copy", to: [] };
+    else if (panel?.kind === "copy") s.panel = { kind: "copy", to: [], day: panel.day };
     this._render();
   }
 
@@ -1213,27 +1221,34 @@ class EvohomeScheduleCard extends HTMLElement {
       .map(([key, list]) => ({ value: list.join(","), label: tx[key] }));
     const name = this._name(s.zoneId);
     return `${rows}
-      <div class="row"><button class="second" data-action="add" ${full || s.busy ? "disabled" : ""}>${esc(tx.add_point)}</button>
+      <div class="row"><button class="main" data-action="add" ${full || s.busy ? "disabled" : ""}>${esc(tx.add_point)}</button>
         ${full ? `<span class="hint">${esc(tx.max_points)}</span>` : ""}</div>
       <div class="row"><span class="name">${esc(tx.copy_to)}</span>
         ${chipsHtml(others, p.to, "day", { disabled: s.busy })}${chipsHtml(quick, [], "days", { quick: true, disabled: s.busy })}
-        <button class="second" data-action="copy_days" ${disabled}>${esc(tx.copy)}</button></div>
+        <button class="main" data-action="copy_days" ${disabled}>${esc(tx.copy)}</button></div>
       <div class="hint">${esc(tx.draft_hint)}</div>
       <div class="copy buttons">
-        <button class="second" data-action="copy_zone" ${disabled}>${esc(tx.copy_zone.replace("{zone}", name))}</button>
+        <button class="main" data-action="copy_zone" ${disabled}>${esc(tx.copy_zone.replace("{zone}", name))}</button>
         ${this._changed(s.zoneId) ? `<button class="second" data-action="reset_zone" ${disabled}>${esc(tx.reset_zone.replace("{zone}", name))}</button>` : ""}
       </div>`;
+  }
+
+  _backButton(tx) {
+    const day = tx.day_long[this._s.panel.day];
+    return `<div class="copy buttons"><button class="second" data-action="back" ${this._s.busy ? "disabled" : ""}>`
+      + `← ${esc(tx.edit_day.replace("{day}", day))}</button></div>`;
   }
 
   _copyPanel(tx) {
     const s = this._s;
     if (!s.zones) return `<div class="msg">${esc(tx.loading)}</div>`;
     const others = s.zones.filter((z) => z.zone_id !== s.zoneId).map((z) => ({ value: z.zone_id, label: z.name }));
-    if (!others.length) return `<div class="msg">${esc(tx.no_other_zones)}</div>`;
+    if (!others.length) return `<div class="msg">${esc(tx.no_other_zones)}</div>${this._backButton(tx)}`;
     return `<div class="row">${chipsHtml(others, s.panel.to, "to", { disabled: s.busy })}</div>
       <div class="hint">${esc(tx.copy_hint.replace("{zone}", this._name(s.zoneId)))}</div>
-      <div class="buttons"><button class="second" data-action="copy_go" ${s.busy ? "disabled" : ""}>${esc(tx.copy)}</button>
-        ${s.busy ? `<div class="spinner"></div>` : ""}</div>`;
+      <div class="buttons"><button class="main" data-action="copy_go" ${s.busy ? "disabled" : ""}>${esc(tx.copy)}</button>
+        ${s.busy ? `<div class="spinner"></div>` : ""}</div>
+      ${this._backButton(tx)}`;
   }
 
   _panelHtml(tx) {
@@ -1242,7 +1257,9 @@ class EvohomeScheduleCard extends HTMLElement {
     const title = !p ? tx.edit_schedule
       : p.kind === "day" ? tx.edit_day.replace("{day}", tx.day_long[p.day])
       : tx.copy_title.replace("{zone}", this._name(s.zoneId));
-    const head = `<div class="subhead"><span class="subtitle">${esc(title)}</span>${s.busy ? "" : foldButton(tx, Boolean(p))}</div>`;
+    const head = s.busy
+      ? `<div class="subhead"><span class="subtitle">${esc(title)}</span></div>`
+      : `<div class="subhead foldable" data-action="fold"><span class="subtitle">${esc(title)}</span>${foldButton(tx, Boolean(p))}</div>`;
     if (!p) return head;
     return head + (p.kind === "day" ? this._dayPanel(tx) : this._copyPanel(tx));
   }
@@ -1438,7 +1455,7 @@ class EvohomeLogCard extends HTMLElement {
     const tx = TEXT[lang];
     const title = this._config.title || tx.log_title;
     this.shadowRoot.innerHTML = `${PANEL_STYLE}<ha-card>
-        <div class="head"><span class="title">${esc(title)}</span>${foldButton(tx, this._open)}</div>
+        <div class="head foldable" data-action="fold"><span class="title">${esc(title)}</span>${foldButton(tx, this._open)}</div>
         ${this._open ? this._body(tx, lang) : ""}
       </ha-card>`;
   }

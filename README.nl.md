@@ -65,8 +65,9 @@ concepten zijn. Er gaat niets naar evohome tot je het voorstel toepast.
 Concepten staan alleen in de kaart: ze zijn weg als je de pagina opnieuw
 laadt.
 
-Bewerken gaat in één paneel onder de dagen. Het begint ingeklapt: het
-**vierkantje** klapt het uit (op vandaag), het **streepje** klapt het weer in.
+Bewerken gaat in één paneel onder de dagen. Het begint ingeklapt: klik op de
+kopregel (of het **vierkantje**) om het uit te klappen op vandaag; het
+**streepje** klapt het weer in.
 
 **Een dag bewerken:** klik op een dag. Pas een tijd of temperatuur aan,
 verwijder een punt met **✕** of voeg er een toe met **+ Punt** (hoogstens 6
@@ -77,8 +78,8 @@ per dag). **Kopiëren naar**: kies andere dagen (of ma–vr, alle) en klik op
 
 **Hele zone kopiëren:** **Hele zone … kopiëren naar…**, kies één of meer
 zones en klik op **Kopieer**. Die krijgen het hele (concept)schema van deze
-zone als concept. **Wijzigingen in … verwerpen** gooit de concepten van de
-getoonde zone weg.
+zone als concept. **← Schakelpunten van …** gaat terug naar de dag.
+**Wijzigingen in … verwerpen** gooit de concepten van de getoonde zone weg.
 
 ![Een zone kopiëren](docs/images/copy.png)
 
@@ -95,8 +96,8 @@ concepten in één keer weg.
 ### Evohome log (logboek)
 
 `custom:evohome-log-card`: wat de bewaker deed en elke toegepaste
-schemawijziging, nieuwste bovenaan. Begint ingeklapt: het vierkantje klapt het
-uit, het streepje klapt het in. Waarschuwingen staan in oranje. Ververst
+schemawijziging, nieuwste bovenaan. Begint ingeklapt: klik op de kopregel (of het
+vierkantje) om het uit te klappen, het streepje klapt het in. Waarschuwingen staan in oranje. Ververst
 elke minuut en zodra er iets verandert. De app bewaart de laatste 100 regels,
 ook na een herstart.
 
