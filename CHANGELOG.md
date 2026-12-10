@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.2
+
+- Weekly schedule: the day panel is split into sub-panels: the switchpoints
+  with **+ Point**, and **Copy to** with **Copy**. The note about drafts is
+  at the top.
+- **Copy the whole zone … to…** is a bar of its own that folds open in place
+  (square/dash), while the switchpoints stay open. The separate copy panel
+  and its back button are gone. **Discard the changes in …** now sits above
+  it.
+
 ## 0.7.1
 
 - Weekly schedule: **+ Point**, **Copy** and **Copy the whole zone … to…**

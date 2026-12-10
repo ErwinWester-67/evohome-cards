@@ -75,10 +75,11 @@ points of this day.
 
 ![The day editor](docs/images/day-editor.png)
 
-**Copy the whole zone:** **Copy the whole zone … to…**, choose one or more
-zones and click **Copy**. They get the whole (draft) schedule of this zone
-as a draft. **← Switchpoints of …** goes back to the day. **Discard the
-changes in …** drops the drafts of the shown zone.
+**Copy the whole zone:** at the bottom of the panel, the bar **Copy the
+whole zone … to…** unfolds in place (the switchpoints stay open). Choose one
+or more zones and click **Copy**. They get the whole (draft) schedule of
+this zone as a draft. **Discard the changes in …** drops the drafts of the
+shown zone.
 
 ![Copying a zone](docs/images/copy.png)
 

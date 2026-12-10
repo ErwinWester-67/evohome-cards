@@ -19,7 +19,7 @@
  * https://github.com/ErwinWester-67/evohome-cards  (GPL-3.0)
  */
 
-const CARD_VERSION = "0.7.1";
+const CARD_VERSION = "0.7.2";
 
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 const SHORT_DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
@@ -60,7 +60,6 @@ const TEXT = {
     collapse: "Inklappen",
     expand: "Uitklappen",
     copy_zone: "Hele zone {zone} kopiëren naar…",
-    copy_title: "{zone} kopiëren naar…",
     copy_hint: "Het hele weekschema van {zone} (met je wijzigingen) wordt overgenomen als concept. Er wordt nog niets geschreven.",
     copy_to: "Kopiëren naar",
     copy: "Kopieer",
@@ -175,7 +174,6 @@ const TEXT = {
     collapse: "Collapse",
     expand: "Expand",
     copy_zone: "Copy the whole zone {zone} to…",
-    copy_title: "Copy {zone} to…",
     copy_hint: "The whole weekly schedule of {zone} (with your changes) is copied as a draft. Nothing is written yet.",
     copy_to: "Copy to",
     copy: "Copy",
@@ -718,7 +716,10 @@ const PANEL_STYLE = `<style>
   button.fold .dash { width: 12px; border-top: 2px solid currentColor; }
   button.fold .square { width: 11px; height: 11px; box-sizing: border-box; border: 2px solid currentColor; border-radius: 2px; }
   .form { border-top: 1px solid var(--divider-color); margin-top: 12px; padding-top: 10px; }
-  .copy { border-top: 1px dashed var(--divider-color); margin-top: 12px; padding-top: 10px; }
+  /* Sub-panels inside the edit panel. */
+  .sub { border: 1px solid var(--divider-color); border-radius: 8px; padding: 6px 10px; margin-top: 8px;
+         background: rgba(127, 127, 127, .06); }
+  .sub .subhead { font-size: 14px; font-weight: 500; min-height: 30px; }
   .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 6px 0; }
   .row > .name { min-width: 90px; font-size: 13px; }
   /* Chips look clickable: filled, with a border that turns to the theme colour on hover. */
@@ -754,9 +755,9 @@ const PANEL_STYLE = `<style>
 // up in a table, so a new button is one entry there.
 
 // A dash folds in, a square folds out.
-function foldButton(tx, open) {
+function foldButton(tx, open, action = "fold") {
   const label = esc(open ? tx.collapse : tx.expand);
-  return `<button class="fold" data-action="fold" title="${label}" aria-label="${label}" aria-expanded="${open}">`
+  return `<button class="fold" data-action="${action}" title="${label}" aria-label="${label}" aria-expanded="${open}">`
     + `<span class="${open ? "dash" : "square"}"></span></button>`;
 }
 
@@ -841,9 +842,8 @@ const SCHEDULE_ACTIONS = {
   },
   copy_days() { this._copyDays(); },
   // Whole zone
-  copy_zone() { this._openCopy(); },
-  back() { this._openDay(this._s.panel.day); },
-  to(id) { this._toggle("to", id); },
+  zone_fold() { this._foldZoneCopy(); },
+  to(id) { this._toggle("zoneTo", id); },
   copy_go() { this._copyZone(); },
   reset_zone() {
     delete this._s.drafts[this._s.zoneId];
@@ -877,7 +877,7 @@ class EvohomeScheduleCard extends HTMLElement {
       saved: {},       // zone id -> {name, schedule} as evohome has it
       drafts: {},      // zone id -> edited schedule (only while it differs)
       error: "", loading: true,
-      // The panel: null (folded), {kind: "day", day, to: [days]} or {kind: "copy", to: [zone ids]}.
+      // The panel: null (folded) or {day, to: [days to copy to], zoneOpen, zoneTo: [zone ids]}.
       panel: null,
       proposal: null, busy: false, result: null,
     };
@@ -993,16 +993,18 @@ class EvohomeScheduleCard extends HTMLElement {
 
   // --- panel ----------------------------------------------------------------
 
+  // Opens a day; an unfolded "copy the whole zone" stays unfolded.
   _openDay(i) {
-    Object.assign(this._s, { panel: { kind: "day", day: i, to: [] }, result: null });
+    const zoneOpen = Boolean(this._s.panel?.zoneOpen);
+    Object.assign(this._s, { panel: { day: i, to: [], zoneOpen, zoneTo: [] }, result: null });
   }
 
-  async _openCopy() {
+  async _foldZoneCopy() {
     const s = this._s;
-    // Remember the day, to go back to its switchpoints.
-    s.panel = { kind: "copy", to: [], day: s.panel?.day ?? todayIndex() };
+    s.panel.zoneOpen = !s.panel.zoneOpen;
+    s.panel.zoneTo = [];
     s.result = null;
-    if (s.zones) return;
+    if (!s.panel.zoneOpen || s.zones) return;
     // A card with a fixed zone has no zone list yet.
     try {
       await this._loadZones();
@@ -1020,15 +1022,17 @@ class EvohomeScheduleCard extends HTMLElement {
       : [...panel[list], value].sort();
   }
 
-  // Another zone; its drafts stay. The panel stays open on the same day (or on copying).
+  // Another zone; its drafts stay. The panel stays open on the same day.
   async _selectZone(id) {
     const s = this._s;
     if (id === s.zoneId) return;
     const panel = s.panel;
     Object.assign(s, { zone: id, panel: null, result: null });
     await this._loadSchedule();
-    if (panel?.kind === "day") this._openDay(panel.day);
-    else if (panel?.kind === "copy") s.panel = { kind: "copy", to: [], day: panel.day };
+    if (panel) {
+      this._openDay(panel.day);
+      s.panel.zoneOpen = panel.zoneOpen;
+    }
     this._render();
   }
 
@@ -1051,7 +1055,7 @@ class EvohomeScheduleCard extends HTMLElement {
   async _copyZone() {
     const s = this._s;
     const tx = this._tx;
-    const targets = s.panel.to;
+    const targets = s.panel.zoneTo;
     if (!targets.length) {
       s.result = { error: tx.choose_zones };
       return;
@@ -1073,7 +1077,7 @@ class EvohomeScheduleCard extends HTMLElement {
       const copied = targets.length - same.length;
       s.result = { ok: [copied ? tx.zone_copied.replace("{n}", copied) : "",
         same.length ? tx.zone_same.replace("{zones}", same.join(", ")) : ""].filter(Boolean).join(" ") };
-      s.panel.to = [];
+      s.panel.zoneTo = [];
       s.proposal = null;
     } catch (err) {
       s.result = { error: errorText(tx, err) };
@@ -1204,6 +1208,7 @@ class EvohomeScheduleCard extends HTMLElement {
     return `<div class="zones">${chipsHtml(items, [s.zoneId], "zone", { disabled: s.busy })}</div>`;
   }
 
+  // The open day: switchpoints, copying the day, copying the whole zone.
   _dayPanel(tx) {
     const s = this._s;
     const p = s.panel;
@@ -1220,48 +1225,52 @@ class EvohomeScheduleCard extends HTMLElement {
     const quick = [["weekdays", WEEKDAYS], ["all_days", ALL_DAYS]]
       .map(([key, list]) => ({ value: list.join(","), label: tx[key] }));
     const name = this._name(s.zoneId);
-    return `${rows}
-      <div class="row"><button class="main" data-action="add" ${full || s.busy ? "disabled" : ""}>${esc(tx.add_point)}</button>
-        ${full ? `<span class="hint">${esc(tx.max_points)}</span>` : ""}</div>
-      <div class="row"><span class="name">${esc(tx.copy_to)}</span>
-        ${chipsHtml(others, p.to, "day", { disabled: s.busy })}${chipsHtml(quick, [], "days", { quick: true, disabled: s.busy })}
-        <button class="main" data-action="copy_days" ${disabled}>${esc(tx.copy)}</button></div>
-      <div class="hint">${esc(tx.draft_hint)}</div>
-      <div class="copy buttons">
-        <button class="main" data-action="copy_zone" ${disabled}>${esc(tx.copy_zone.replace("{zone}", name))}</button>
-        ${this._changed(s.zoneId) ? `<button class="second" data-action="reset_zone" ${disabled}>${esc(tx.reset_zone.replace("{zone}", name))}</button>` : ""}
-      </div>`;
+    const reset = this._changed(s.zoneId)
+      ? `<div class="buttons"><button class="second" data-action="reset_zone" ${disabled}>${esc(tx.reset_zone.replace("{zone}", name))}</button></div>` : "";
+    return `<div class="hint">${esc(tx.draft_hint)}</div>
+      <div class="sub">${rows}
+        <div class="row"><button class="main" data-action="add" ${full || s.busy ? "disabled" : ""}>${esc(tx.add_point)}</button>
+          ${full ? `<span class="hint">${esc(tx.max_points)}</span>` : ""}</div>
+      </div>
+      <div class="sub">
+        <div class="row"><span class="name">${esc(tx.copy_to)}</span>
+          ${chipsHtml(others, p.to, "day", { disabled: s.busy })}${chipsHtml(quick, [], "days", { quick: true, disabled: s.busy })}</div>
+        <div class="row"><button class="main" data-action="copy_days" ${disabled}>${esc(tx.copy)}</button></div>
+      </div>
+      ${reset}
+      ${this._zoneCopyHtml(tx)}`;
   }
 
-  _backButton(tx) {
-    const day = tx.day_long[this._s.panel.day];
-    return `<div class="copy buttons"><button class="second" data-action="back" ${this._s.busy ? "disabled" : ""}>`
-      + `← ${esc(tx.edit_day.replace("{day}", day))}</button></div>`;
-  }
-
-  _copyPanel(tx) {
+  // "Copy the whole zone to…": a sub-panel that folds open in place.
+  _zoneCopyHtml(tx) {
     const s = this._s;
-    if (!s.zones) return `<div class="msg">${esc(tx.loading)}</div>`;
-    const others = s.zones.filter((z) => z.zone_id !== s.zoneId).map((z) => ({ value: z.zone_id, label: z.name }));
-    if (!others.length) return `<div class="msg">${esc(tx.no_other_zones)}</div>${this._backButton(tx)}`;
-    return `<div class="row">${chipsHtml(others, s.panel.to, "to", { disabled: s.busy })}</div>
-      <div class="hint">${esc(tx.copy_hint.replace("{zone}", this._name(s.zoneId)))}</div>
-      <div class="buttons"><button class="main" data-action="copy_go" ${s.busy ? "disabled" : ""}>${esc(tx.copy)}</button>
-        ${s.busy ? `<div class="spinner"></div>` : ""}</div>
-      ${this._backButton(tx)}`;
+    const p = s.panel;
+    const title = esc(tx.copy_zone.replace("{zone}", this._name(s.zoneId)));
+    const head = s.busy
+      ? `<div class="subhead"><span>${title}</span></div>`
+      : `<div class="subhead foldable" data-action="zone_fold"><span>${title}</span>${foldButton(tx, p.zoneOpen, "zone_fold")}</div>`;
+    let body = "";
+    if (p.zoneOpen && !s.zones) {
+      body = `<div class="msg">${esc(tx.loading)}</div>`;
+    } else if (p.zoneOpen) {
+      const others = s.zones.filter((z) => z.zone_id !== s.zoneId).map((z) => ({ value: z.zone_id, label: z.name }));
+      body = !others.length ? `<div class="msg">${esc(tx.no_other_zones)}</div>`
+        : `<div class="row">${chipsHtml(others, p.zoneTo, "to", { disabled: s.busy })}</div>
+          <div class="hint">${esc(tx.copy_hint.replace("{zone}", this._name(s.zoneId)))}</div>
+          <div class="row"><button class="main" data-action="copy_go" ${s.busy ? "disabled" : ""}>${esc(tx.copy)}</button>
+            ${s.busy ? `<div class="spinner"></div>` : ""}</div>`;
+    }
+    return `<div class="sub">${head}${body}</div>`;
   }
 
   _panelHtml(tx) {
     const s = this._s;
     const p = s.panel;
-    const title = !p ? tx.edit_schedule
-      : p.kind === "day" ? tx.edit_day.replace("{day}", tx.day_long[p.day])
-      : tx.copy_title.replace("{zone}", this._name(s.zoneId));
+    const title = p ? tx.edit_day.replace("{day}", tx.day_long[p.day]) : tx.edit_schedule;
     const head = s.busy
       ? `<div class="subhead"><span class="subtitle">${esc(title)}</span></div>`
       : `<div class="subhead foldable" data-action="fold"><span class="subtitle">${esc(title)}</span>${foldButton(tx, Boolean(p))}</div>`;
-    if (!p) return head;
-    return head + (p.kind === "day" ? this._dayPanel(tx) : this._copyPanel(tx));
+    return p ? head + this._dayPanel(tx) : head;
   }
 
   _render() {
@@ -1287,7 +1296,7 @@ class EvohomeScheduleCard extends HTMLElement {
     } else {
       const today = todayIndex();
       const saved = s.saved[s.zoneId].schedule;
-      const selected = s.panel?.kind === "day" ? s.panel.day : null;
+      const selected = s.panel ? s.panel.day : null;
       const week = DAYS.map((day, i) => this._dayRow(lang, dayBar(schedule, i), tx.day_short[i], {
         today: i === today, edit: i, selected: selected === i, dot: !sameDay(schedule[day], saved[day]),
       })).join("");
@@ -1311,7 +1320,7 @@ class EvohomeScheduleCard extends HTMLElement {
   _change(e) {
     const s = this._s;
     const { point, part } = e.target.dataset || {};
-    if (point === undefined || s.panel?.kind !== "day" || s.busy) return;
+    if (point === undefined || !s.panel || s.busy) return;
     const n = Number(point);
     s.result = null;
     if (part === "time") {

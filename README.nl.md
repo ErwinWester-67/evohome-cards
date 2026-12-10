@@ -76,10 +76,11 @@ per dag). **Kopiëren naar**: kies andere dagen (of ma–vr, alle) en klik op
 
 ![De dag-editor](docs/images/day-editor.png)
 
-**Hele zone kopiëren:** **Hele zone … kopiëren naar…**, kies één of meer
-zones en klik op **Kopieer**. Die krijgen het hele (concept)schema van deze
-zone als concept. **← Schakelpunten van …** gaat terug naar de dag.
-**Wijzigingen in … verwerpen** gooit de concepten van de getoonde zone weg.
+**Hele zone kopiëren:** onderaan het paneel klapt de balk **Hele zone …
+kopiëren naar…** ter plekke uit (de schakelpunten blijven open). Kies één of
+meer zones en klik op **Kopieer**. Die krijgen het hele (concept)schema van
+deze zone als concept. **Wijzigingen in … verwerpen** gooit de concepten van
+de getoonde zone weg.
 
 ![Een zone kopiëren](docs/images/copy.png)
 
