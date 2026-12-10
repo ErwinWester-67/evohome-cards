@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.1
+
+- Weekly schedule: the day editor leaves out a point at 00:00 that only
+  repeats the temperature the day before ends with (the week rows already
+  hid it); saving the day then tidies it away. A proposal in which a day
+  looks the same before and after says so: "No noticeable change: only a
+  switchpoint that changes nothing disappears."
+
 ## 0.6.0
 
 - Weekly schedule: **one panel** for editing. Click a day, or the square

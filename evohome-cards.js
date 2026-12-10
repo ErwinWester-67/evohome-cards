@@ -19,7 +19,7 @@
  * https://github.com/ErwinWester-67/evohome-cards  (GPL-3.0)
  */
 
-const CARD_VERSION = "0.6.0";
+const CARD_VERSION = "0.6.1";
 
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 const SHORT_DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
@@ -81,6 +81,7 @@ const TEXT = {
     applied_problems: "Niet alles is gelukt:",
     no_changes: "Geen wijzigingen: het schema blijft gelijk.",
     proposal: "Voorstel (nog niets gewijzigd)",
+    no_visible_change: "Geen merkbare wijziging: alleen een overbodig schakelpunt verdwijnt.",
     before: "nu",
     after: "nieuw",
     no_activity: "Nog geen activiteit.",
@@ -189,6 +190,7 @@ const TEXT = {
     applied_problems: "Not everything worked:",
     no_changes: "No changes: the schedule stays the same.",
     proposal: "Proposal (nothing changed yet)",
+    no_visible_change: "No noticeable change: only a switchpoint that changes nothing disappears.",
     before: "now",
     after: "new",
     no_activity: "No activity yet.",
@@ -891,9 +893,13 @@ class EvohomeScheduleCard extends HTMLElement {
 
   // --- panel ----------------------------------------------------------------
 
+  // The points of a day, without a point at 00:00 that only repeats where the
+  // day before ends (as the week rows show it); saving then tidies it away.
   _openDay(i) {
     const s = this._s;
     const points = (s.schedule?.[DAYS[i]] || []).map((p) => ({ time: p.time, temperature: Number(p.temperature) }));
+    const carry = Number(dayBar(s.schedule, i)[0][1]);
+    if (points.length > 1 && toMinutes(points[0].time) === 0 && points[0].temperature === carry) points.shift();
     s.panel = { kind: "day", day: i, days: [i], points: points.length ? points : [{ time: "07:00", temperature: 20 }] };
     s.proposal = null;
     s.result = null;
@@ -1043,8 +1049,11 @@ class EvohomeScheduleCard extends HTMLElement {
       const rows = DAYS.filter((day) => change.days[day]).map((day) => {
         const i = DAYS.indexOf(day);
         const old = dayBar(before, i);
+        const now = dayBar(after, i);
+        const same = changedRanges(old, now).length === 0
+          ? `<div class="hint">${esc(tx.no_visible_change)}</div>` : "";
         return this._dayRow(lang, old, tx.day_short[i] ?? day, { tag: tx.before })
-          + this._dayRow(lang, dayBar(after, i), "", { tag: tx.after, compare: old });
+          + this._dayRow(lang, now, "", { tag: tx.after, compare: old }) + same;
       }).join("");
       return heading + rows;
     }).join("");
