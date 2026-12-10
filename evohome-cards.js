@@ -19,7 +19,7 @@
  * https://github.com/ErwinWester-67/evohome-cards  (GPL-3.0)
  */
 
-const CARD_VERSION = "0.7.4";
+const CARD_VERSION = "0.8.0";
 
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 const SHORT_DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
@@ -90,6 +90,9 @@ const TEXT = {
     before: "nu",
     after: "nieuw",
     no_activity: "Nog geen activiteit.",
+    no_recent: "Geen activiteit sinds gisteren.",
+    show_older: "Oudere tonen ({n})",
+    show_less: "Minder tonen",
     day_short: ["ma", "di", "wo", "do", "vr", "za", "zo"],
     day_long: ["maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag", "zondag"],
     min: "{n} min",
@@ -204,6 +207,9 @@ const TEXT = {
     before: "now",
     after: "new",
     no_activity: "No activity yet.",
+    no_recent: "No activity since yesterday.",
+    show_older: "Show older ({n})",
+    show_less: "Show less",
     day_short: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
     day_long: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
     min: "{n} min",
@@ -741,12 +747,15 @@ const PANEL_STYLE = `<style>
   .spinner { width: 16px; height: 16px; border: 2px solid var(--divider-color); border-top-color: var(--primary-color);
              border-radius: 50%; animation: spin 1s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
-  ul.log { list-style: none; margin: 0; padding: 0; }
-  ul.log li { display: grid; grid-template-columns: auto auto 1fr; gap: 8px; padding: 5px 0;
+  /* Line 1: time and zone; line 2: the text, under the zone. One time
+     column for all lines, so the zones line up. */
+  ul.log { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: auto 1fr; }
+  ul.log li { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; gap: 1px 8px; padding: 5px 0;
               border-bottom: 1px solid var(--divider-color); font-size: 13px; }
   ul.log li:last-child { border-bottom: none; }
   ul.log .time { color: var(--secondary-text-color); white-space: nowrap; font-variant-numeric: tabular-nums; }
-  ul.log .zone { font-weight: 500; white-space: nowrap; }
+  ul.log .zone { font-weight: 600; }
+  ul.log .text { grid-column: 2; font-size: 12px; color: var(--secondary-text-color); }
   ul.log li.warning .text { color: var(--warning-color, #ffa600); }
 </style>`;
 
@@ -938,7 +947,11 @@ class EvohomeScheduleCard extends HTMLElement {
 
   async _loadZones() {
     const answer = await callPlanner(this._hass, "evohome_planner_zones");
-    this._s.zones = answer.zones || [];
+    // Most heated first (the most used rooms), then by name. An older app
+    // has no heat_minutes: then the order stays by name.
+    const heat = (z) => (typeof z.heat_minutes === "number" ? z.heat_minutes : -1);
+    this._s.zones = (answer.zones || []).slice()
+      .sort((a, b) => heat(b) - heat(a) || a.name.localeCompare(b.name));
   }
 
   // The saved schedule of a zone (from evohome, through the app); kept.
@@ -1359,6 +1372,7 @@ const LOG_REFRESH_MS = 60000;
 
 const LOG_ACTIONS = {
   fold() { this._open = !this._open; },
+  older() { this._older = !this._older; },
 };
 
 class EvohomeLogCard extends HTMLElement {
@@ -1438,7 +1452,15 @@ class EvohomeLogCard extends HTMLElement {
     if (!this._items) return `<div class="msg">${esc(tx.loading)}</div>`;
     if (!this._items.length) return `<div class="msg">${esc(tx.no_activity)}</div>`;
     const today = new Date().toDateString();
-    const rows = this._items.slice(0, Number(this._config.max_items) || 15).map((item) => {
+    const all = this._items.slice(0, Number(this._config.max_items) || 15);
+    // By default only today and yesterday; older lines behind a button.
+    const since = new Date();
+    since.setHours(0, 0, 0, 0);
+    since.setDate(since.getDate() - 1);
+    const recent = all.filter((item) => !(new Date(item.time) < since));
+    const hidden = all.length - recent.length;
+    const shown = this._older ? all : recent;
+    const rows = shown.map((item) => {
       const d = new Date(item.time);
       let time = "";
       if (!isNaN(d)) {
@@ -1451,7 +1473,12 @@ class EvohomeLogCard extends HTMLElement {
           <span class="text">${esc(activityText(tx, lang, item))}</span>
         </li>`;
     }).join("");
-    return `<ul class="log">${rows}</ul>`;
+    const list = shown.length ? `<ul class="log">${rows}</ul>` : `<div class="msg">${esc(tx.no_recent)}</div>`;
+    const button = hidden
+      ? `<div class="buttons"><button class="second" data-action="older">${
+        esc(this._older ? tx.show_less : tx.show_older.replace("{n}", hidden))}</button></div>`
+      : "";
+    return list + button;
   }
 
   _render() {

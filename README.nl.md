@@ -54,8 +54,10 @@ de app, dus ze werken ook in de Home Assistant-app op je telefoon.
 ### Evohome weekly schedule (weekschema)
 
 `custom:evohome-schedule-card`: kies een zone met de knoppen bovenaan en zie
-de zeven dagen als gekleurde balken met de tijden. Een dun streepje markeert elk schakelpunt, ook
-waar de kleur nauwelijks verandert.
+de zeven dagen als gekleurde balken met de tijden. De zones staan op volgorde
+van verwarmingstijd, de langst verwarmde eerst (app 0.10.1 of nieuwer; anders
+op naam). Een dun streepje markeert elk schakelpunt, ook waar de kleur
+nauwelijks verandert.
 
 ![Weekschema](docs/images/schedule.png)
 
@@ -97,7 +99,8 @@ concepten in één keer weg.
 ### Evohome log (logboek)
 
 `custom:evohome-log-card`: wat de bewaker deed en elke toegepaste
-schemawijziging, nieuwste bovenaan. Begint ingeklapt: klik op de kopregel (of het
+schemawijziging, nieuwste bovenaan. Standaard toont het vandaag en gisteren;
+**Oudere tonen** laat de rest zien. Begint ingeklapt: klik op de kopregel (of het
 vierkantje) om het uit te klappen, het streepje klapt het in. Waarschuwingen staan in oranje. Ververst
 elke minuut en zodra er iets verandert. De app bewaart de laatste 100 regels,
 ook na een herstart.

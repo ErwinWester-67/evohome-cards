@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.0
+
+- Weekly schedule: the zone buttons are in order of heating time, the zone
+  that is heated longest (the most used room) first. Needs app 0.10.1;
+  with an older app they stay in order of name.
+- Log: the zone in bold, the text in light grey on a second line under the
+  zone. By default only today and yesterday; **Show older (n)** shows the
+  rest, **Show less** hides it again.
+
 ## 0.7.4
 
 - Weekly schedule: in "Copy the whole zone … to…" the explanation is above

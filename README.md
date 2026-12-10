@@ -54,8 +54,9 @@ they also work in the companion app.
 ### Evohome weekly schedule
 
 `custom:evohome-schedule-card`: choose a zone with the buttons at the top and
-see its seven days as coloured bars with the times. A thin line marks every switchpoint, also where
-the colour hardly changes.
+see its seven days as coloured bars with the times. The zones are in order of
+heating time, the most heated first (app 0.10.1 or newer; else by name). A
+thin line marks every switchpoint, also where the colour hardly changes.
 
 ![Weekly schedule](docs/images/schedule.png)
 
@@ -95,7 +96,8 @@ drafts stay. **Discard all** drops every draft at once.
 ### Evohome log
 
 `custom:evohome-log-card`: what the guard did and every applied schedule
-change, newest first. It starts folded: click its head line (or the square) to
+change, newest first. By default it shows today and yesterday; **Show older**
+shows the rest. It starts folded: click its head line (or the square) to
 unfold it, the dash folds it. Warnings are shown in orange. It refreshes every minute
 and when something changes. The app keeps the last 100 lines, also after a
 restart.
