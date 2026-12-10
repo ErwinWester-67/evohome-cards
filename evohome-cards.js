@@ -19,7 +19,7 @@
  * https://github.com/ErwinWester-67/evohome-cards  (GPL-3.0)
  */
 
-const CARD_VERSION = "0.7.2";
+const CARD_VERSION = "0.7.3";
 
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 const SHORT_DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
@@ -1077,7 +1077,9 @@ class EvohomeScheduleCard extends HTMLElement {
       const copied = targets.length - same.length;
       s.result = { ok: [copied ? tx.zone_copied.replace("{n}", copied) : "",
         same.length ? tx.zone_same.replace("{zones}", same.join(", ")) : ""].filter(Boolean).join(" ") };
+      // Done: fold the sub-panel again (on an error it stays open).
       s.panel.zoneTo = [];
+      s.panel.zoneOpen = false;
       s.proposal = null;
     } catch (err) {
       s.result = { error: errorText(tx, err) };

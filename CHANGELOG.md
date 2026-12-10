@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.3
+
+- Weekly schedule: after **Copy** in "Copy the whole zone … to…" the bar
+  folds again; the message stays below it. On an error it stays open.
+
 ## 0.7.2
 
 - Weekly schedule: the day panel is split into sub-panels: the switchpoints
