@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.1
+
+- Log: the lines of the guard added in app 0.8.2 ("… the same as the
+  schedule; set back to the schedule", an override that has ended, setting
+  back failed) are now in Dutch too; they showed in English.
+
 ## 0.8.0
 
 - Weekly schedule: the zone buttons are in order of heating time, the zone

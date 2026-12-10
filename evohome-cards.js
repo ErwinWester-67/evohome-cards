@@ -19,7 +19,7 @@
  * https://github.com/ErwinWester-67/evohome-cards  (GPL-3.0)
  */
 
-const CARD_VERSION = "0.8.0";
+const CARD_VERSION = "0.8.1";
 
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 const SHORT_DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
@@ -128,6 +128,11 @@ const TEXT = {
       act_set_manual: "handmatige wijziging naar {temp} °C; override van {minutes} gezet",
       act_set_permanent: "permanente wijziging naar {temp} °C; override van {minutes} gezet",
       act_set_failed: "override zetten mislukt: {error}",
+      act_reset_schedule: "handmatige wijziging naar {temp} °C, gelijk aan het schema; terug naar schema gezet",
+      act_dry_reset_schedule: "Proefstand bewaker: handmatige wijziging naar {temp} °C, gelijk aan het schema; zou terug naar schema zetten",
+      act_expired: "tijdelijke wijziging tot {time} is verlopen, maar Honeywell meldt hem nog; terug naar schema gezet",
+      act_dry_expired: "Proefstand bewaker: tijdelijke wijziging tot {time} is verlopen, maar Honeywell meldt hem nog; zou terug naar schema zetten",
+      act_reset_failed: "terugzetten naar schema mislukt: {error}",
       act_schedule_changed: "weekschema gewijzigd ({days}); back-up {backup}",
       act_schedule_not_written: "weekschema niet gewijzigd: {error}",
       act_backup_restored: "back-up van {restored} teruggezet ({days}); vooraf back-up {backup}",
