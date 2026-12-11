@@ -48,7 +48,10 @@ geïnstalleerd, dan laat de kaart meer zien:
   - **heel licht groen**: Home Assistant laat zien dat evohome het heeft;
   - **`terug naar 21,0°`**, licht: de eindtijd is voorbij en evohome volgt
     weer het schema; Home Assistant laat het zien na de volgende ophaalronde
-    (`↻ zichtbaar over ±3 min`);
+    (`↻ zichtbaar over ±3 min`). Honeywell meldt soms al "volgt schema"
+    vóór de nieuwe temperatuur; tot die er is, staat bij "Ingesteld" de
+    temperatuur van het schema, gedimd en met een `↻`, en blijft de pil
+    staan (`↻ bevestiging over ±3 min`);
 - een **balk met het schema van vandaag** onderaan de tegel, met een streepje
   voor "nu";
 - de volgende wijziging die de temperatuur **echt verandert** (schakelpunten

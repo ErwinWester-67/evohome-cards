@@ -48,7 +48,10 @@ installed, the card shows more:
   - **very light green**: Home Assistant shows that evohome has it;
   - **`back to 21.0°`**, light: the end time has passed and evohome follows
     the schedule again; Home Assistant shows it after its next fetch
-    (`↻ visible in ±3 min`);
+    (`↻ visible in ±3 min`). Honeywell sometimes reports "follows the
+    schedule" before the new temperature; until it does, "Set" shows the
+    schedule's temperature dimmed with a `↻`, and the pill stays
+    (`↻ confirmation in ±3 min`);
 - a **bar with today's schedule** along the bottom of the tile, with a mark
   for "now";
 - the next change that **really changes** the temperature (switchpoints that

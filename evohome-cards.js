@@ -20,7 +20,7 @@
  * https://github.com/ErwinWester-67/evohome-cards  (GPL-3.0)
  */
 
-const CARD_VERSION = "0.9.2";
+const CARD_VERSION = "0.9.3";
 
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 const SHORT_DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
@@ -51,6 +51,7 @@ const TEXT = {
     back_lt: "zichtbaar over <1 min",
     back_soon: "zo zichtbaar…",
     back_to: "terug naar",
+    pending_target: "Home Assistant meldt nog {temp}; wacht op bevestiging van Honeywell",
     guard_confirmed: "De bewaker zet dit terug naar het schema; evohome heeft het ontvangen",
     update_in_short: "±{n} min",
     update_lt_short: "<1 min",
@@ -189,6 +190,7 @@ const TEXT = {
     back_lt: "visible in <1 min",
     back_soon: "visible soon…",
     back_to: "back to",
+    pending_target: "Home Assistant still reports {temp}; waiting for Honeywell to confirm",
     guard_confirmed: "The guard returns this to the schedule; evohome has received it",
     update_in_short: "±{n} min",
     update_lt_short: "<1 min",
@@ -297,6 +299,10 @@ function tileColour(t) {
   const grey = 0.3 * rgb[0] + 0.59 * rgb[1] + 0.11 * rgb[2];
   return `rgb(${rgb.map((v) => Math.round((v + (grey - v) * TILE_MUTE) * (1 - TILE_DARKEN))).join(",")})`;
 }
+
+// How long after the guard or the user was at work the tile waits for
+// Honeywell to confirm the return to the schedule.
+const RECENT_WORK = 15 * 60000;
 
 const DEFAULTS = { show_info: true, show_guard: true, show_bar: true, show_countdown: true, language: "auto" };
 const SENSOR_PREFIX = "sensor.evohome_planner_";
@@ -472,6 +478,28 @@ class EvohomeZoneCard extends HTMLElement {
     return shown ? "confirmed" : "sent";
   }
 
+  // The schedule's temperature when the zone is back on the schedule but
+  // Honeywell still gives the old set temperature (it sends the mode before
+  // the temperature); null otherwise. Only shortly after the guard or the
+  // user was at work, and only when the controller is in its normal mode
+  // (in Eco or Away a zone follows the schedule with another temperature).
+  _staleTarget(a) {
+    const sp = a?.status?.setpoint_status || {};
+    const points = a?.status?.setpoints || {};
+    const scheduled = Number(points.this_sp_temp);
+    const target = Number(a?.temperature);
+    const now = Date.now();
+    const work = Math.max(this._guardSeen || 0, this._action?.at || 0);
+    if (sp.setpoint_mode !== "FollowSchedule" || !Number.isFinite(scheduled) || !Number.isFinite(target)
+        || Math.abs(target - scheduled) < 0.05 || now - work > RECENT_WORK
+        || !(Date.parse(points.next_sp_from) > now)) return null;
+    for (const s of Object.values(this._hass.states)) {
+      const mode = s.attributes?.status?.system_mode_status?.mode;
+      if (mode) return ["Auto", "AutoWithReset"].includes(mode) ? scheduled : null;
+    }
+    return null;
+  }
+
   // Starts or ends the guard's countdown to go with its phase.
   _followGuard(phase, plannerObj) {
     const kind = { sent: "confirm", back: "back" }[phase];
@@ -541,10 +569,21 @@ class EvohomeZoneCard extends HTMLElement {
       ? plannerObj.attributes : null;
     const lang = languageOf(this._config, this._hass);
     const phase = this._guardPhase(stateObj?.attributes, planner);
-    this._followGuard(phase, plannerObj);
+    if (phase) this._guardSeen = Date.now();
+    // Back on the schedule, but Honeywell still gives the old set temperature:
+    // wait for its confirmation, with the guard's pill if it was at work.
+    const stale = this._staleTarget(stateObj?.attributes);
+    if (stale !== null) {
+      if (this._action?.kind !== "confirm") {
+        this._action = { at: Date.now(), kind: "confirm" };
+        this._checkFetch();
+      }
+    } else {
+      this._followGuard(phase, plannerObj);
+    }
     const countdown = this._countdown(TEXT[lang]);
     // Only redraw when something we show has changed (the "now" mark: every 5 minutes).
-    const key = [stateObj, plannerObj, lang, this._config, Math.floor(Date.now() / 300000), countdown?.long, phase];
+    const key = [stateObj, plannerObj, lang, this._config, Math.floor(Date.now() / 300000), countdown?.long, phase, stale];
     if (this._key && key.every((v, i) => v === this._key[i])) return;
     this._key = key;
 
@@ -566,7 +605,9 @@ class EvohomeZoneCard extends HTMLElement {
     const target = Number(a.temperature);
     const name = this._config.name || a.friendly_name || this._config.entity;
     const hasBar = Boolean(this._config.show_bar && Array.isArray(planner?.today) && planner.today.length);
-    const info = this._config.show_info ? this._info(a, planner, tx, locale, degrees, phase, hasBar) : null;
+    const guardRecent = Date.now() - (this._guardSeen || 0) <= RECENT_WORK;
+    let info = this._config.show_info ? this._info(a, planner, tx, locale, degrees, phase, hasBar) : null;
+    if (stale !== null && this._config.show_info) info = { text: `${tx.back_to} ${degrees(stale)}`, guard: guardRecent };
     // Guard active: a pill with a shield on its right edge; light green once
     // Home Assistant shows that evohome has the guard's override.
     const guard = Boolean(info?.guard && this._config.show_guard);
@@ -585,13 +626,15 @@ class EvohomeZoneCard extends HTMLElement {
     }
 
     this.shadowRoot.innerHTML = `${STYLE}
-      <ha-card style="background:linear-gradient(90deg, ${tileColour(current)} 0%, ${tileColour(target)} 100%)">
+      <ha-card style="background:linear-gradient(90deg, ${tileColour(current)} 0%, ${tileColour(stale ?? target)} 100%)">
         <div class="head"><div class="name">${esc(name)}</div>
           ${countdown ? `<div class="countdown" title="${esc(countdown.long)}">${REFRESH}<span class="long">${esc(countdown.long)}</span><span class="short">${esc(countdown.short)}</span></div>` : ""}</div>
         <div class="current">${Number.isFinite(current) ? degrees(current) : "\u2014"}</div>
         <div class="target">
           <div class="small">${esc(tx.set)}</div>
-          <div class="value">${Number.isFinite(target) ? degrees(target) : "\u2014"}</div>
+          ${stale !== null
+            ? `<div class="value pending" title="${esc(tx.pending_target.replace("{temp}", degrees(target)))}">${REFRESH}${degrees(stale)}</div>`
+            : `<div class="value">${Number.isFinite(target) ? degrees(target) : "\u2014"}</div>`}
         </div>
         ${infoHtml}
         ${bar}
@@ -684,6 +727,9 @@ const STYLE = `<style>
              font-size: 32px; font-weight: 600; line-height: 1; }
   .target { grid-area: target; align-self: center; justify-self: end; text-align: right; }
   .value { font-size: 21px; font-weight: 500; line-height: 1.25; }
+  /* The schedule's temperature, not yet confirmed by Honeywell. */
+  .value.pending { opacity: .75; display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+  .value.pending svg { width: 15px; height: 15px; fill: currentColor; flex: none; }
   .small { font-size: 11px; opacity: .85; line-height: 1.3; }
   /* The next change, in the middle at the height of the measured temperature. */
   .info { grid-area: info; justify-self: center; align-self: center; min-width: 0; max-width: 100%;

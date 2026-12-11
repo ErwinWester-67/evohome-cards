@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.9.3
+
+- Zone tile: when a zone is back on the schedule but Honeywell still gives
+  the old set temperature (it sends the mode before the temperature), the
+  tile shows the schedule's temperature at "Set", dimmed with a `↻`
+  (pointing at it tells what Home Assistant still reports), keeps the
+  guard's pill `back to 21.0°` and shows `↻ confirmation in ±3 min` until
+  Honeywell confirms. Only within 15 minutes after the guard or you were at
+  work, and only when the controller is in its normal mode (not in Eco,
+  Away and the like, where a zone follows the schedule with another
+  temperature).
+
 ## 0.9.2
 
 - Zone tile: with the schedule bar (Evohome Planner) the middle of the tile
