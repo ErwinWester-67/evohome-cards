@@ -20,9 +20,9 @@ warm), and in the middle a line telling you what happens next.
 
 - **Follows the schedule:** `at 16:30 → 21.0°`, the next schedule change.
 - **Someone turned the knob:** `manual until 16:20`, or `manual, permanent`.
-- **Waiting for an update:** after a change, a small `↻ update in ±3 min` at
-  the top shows when Home Assistant will next fetch evohome (see
-  [below](#update-countdown)).
+- **Waiting for an update:** after a change you made in Home Assistant, a
+  small `↻ update in ±3 min` next to the name shows when Home Assistant will
+  next fetch evohome (see [below](#update-countdown)).
 - Tap the tile for Home Assistant's own controls.
 
 The tile is a little more muted than the schedule bar at its bottom, so the
@@ -38,8 +38,15 @@ With the [Evohome Planner](https://github.com/ErwinWester-67/HA-Evohome) app
 installed, the card shows more:
 
 - when the guard of the app will return a manual temperature to the
-  schedule: `at 22:00 → 15.0°` in bold on a light pill, with a **green
-  shield** on its right, so you see at once that the guard is at work;
+  schedule: `at 22:00 → 15.0°` in bold on a pill, with a **green shield** on
+  its right, so you see at once that the guard is at work. The pill shows
+  how far it is:
+  - **light**: the guard has sent it, Home Assistant does not show it yet
+    (`↻ confirmation in ±3 min`);
+  - **very light green**: Home Assistant shows that evohome has it;
+  - **`back to 21.0°`**, light: the end time has passed and evohome follows
+    the schedule again; Home Assistant shows it after its next fetch
+    (`↻ visible in ±3 min`);
 - a **bar with today's schedule** along the bottom of the tile, with a mark
   for "now";
 - the next change that **really changes** the temperature (switchpoints that
@@ -51,13 +58,15 @@ Without the app the card simply leaves these out.
 
 Home Assistant fetches evohome about every 5 minutes; a change shows on the
 tile only after that. So after a change the tile shows a small
-`↻ update in ±3 min`, which goes away as soon as Home Assistant has fetched
-again (at the latest after 15 minutes). There is nothing to set:
+`↻ update in ±3 min` next to the name, which goes away as soon as Home
+Assistant has fetched again (at the latest after 15 minutes). On a tile of
+phone width it is short: `↻ ±3 min`. There is nothing to set:
 
-- It only shows after a change: by the guard of Evohome Planner, or made in
-  Home Assistant itself (its own controls). The latter only when you are
-  logged in as an administrator. A knob turned on the thermostat itself
-  cannot be seen beforehand.
+- It only shows after a change you made yourself in Home Assistant (its own
+  controls), and only when you are logged in as an administrator. Changes
+  by the guard or by automations do not start it; for the guard, the
+  pill has its own countdown (see above). A knob turned on the thermostat
+  itself cannot be seen beforehand.
 - The time is counted from Home Assistant's last fetch of evohome. How often
   it fetches, the card learns by itself and keeps in the browser.
 - All tiles use the same times, so they count down alike.

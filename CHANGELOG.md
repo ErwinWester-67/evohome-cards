@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.9.1
+
+- Zone tile: the line with the next change is now always in the very middle
+  of the tile, however long the zone's name is. The countdown is next to
+  the name; on a tile of phone width in short (`↻ ±3 min`).
+- Zone tile: the guard's pill shows how far it is: light while Home
+  Assistant does not show the guard's override yet (`↻ confirmation in ±3
+  min`), very light green once it shows that evohome has it, and after the
+  end time `back to 21.0°` (`↻ visible in ±3 min`) until Home Assistant
+  shows the schedule again.
+- Zone tile: `↻ update in ±3 min` now only after a change made by yourself
+  in Home Assistant; no longer after the guard's own commands.
+
 ## 0.9.0
 
 - Zone tile: the line with the next change is in the middle of the tile,

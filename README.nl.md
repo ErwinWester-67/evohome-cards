@@ -20,9 +20,9 @@ is koud, rood is warm), en in het midden een regel met wat er straks gebeurt.
 - **Volgt het schema:** `om 16:30 → 21,0°`, de volgende schemawijziging.
 - **Iemand heeft aan de knop gedraaid:** `handmatig tot 16:20`, of
   `handmatig, blijvend`.
-- **Wacht op een update:** na een wijziging staat bovenin klein
-  `↻ update over ±3 min`: wanneer Home Assistant evohome weer ophaalt (zie
-  [verderop](#update-teller)).
+- **Wacht op een update:** na een wijziging die je in Home Assistant deed,
+  staat naast de naam klein `↻ update over ±3 min`: wanneer Home Assistant
+  evohome weer ophaalt (zie [verderop](#update-teller)).
 - Tik op de tegel voor de eigen bediening van Home Assistant.
 
 De tegel is iets matter van kleur dan de schemabalk onderaan, zodat de balk
@@ -38,8 +38,15 @@ Heb je de app [Evohome Planner](https://github.com/ErwinWester-67/HA-Evohome)
 geïnstalleerd, dan laat de kaart meer zien:
 
 - als de bewaker van de app een handmatige temperatuur terugzet naar het
-  schema: `om 22:00 → 15,0°` vet op een lichte "pil", met rechts een **groen
-  schildje**, zodat je meteen ziet dat de bewaker bezig is;
+  schema: `om 22:00 → 15,0°` vet op een "pil", met rechts een **groen
+  schildje**, zodat je meteen ziet dat de bewaker bezig is. De pil laat zien
+  hoe ver het is:
+  - **licht**: de bewaker heeft het verstuurd, Home Assistant laat het nog
+    niet zien (`↻ bevestiging over ±3 min`);
+  - **heel licht groen**: Home Assistant laat zien dat evohome het heeft;
+  - **`terug naar 21,0°`**, licht: de eindtijd is voorbij en evohome volgt
+    weer het schema; Home Assistant laat het zien na de volgende ophaalronde
+    (`↻ zichtbaar over ±3 min`);
 - een **balk met het schema van vandaag** onderaan de tegel, met een streepje
   voor "nu";
 - de volgende wijziging die de temperatuur **echt verandert** (schakelpunten
@@ -50,14 +57,16 @@ Zonder de app laat de kaart dit gewoon weg.
 ### Update-teller
 
 Home Assistant haalt evohome ongeveer elke 5 minuten op; een wijziging zie je
-pas daarna op de tegel. Daarom staat er na een wijziging klein
+pas daarna op de tegel. Daarom staat er na een wijziging naast de naam klein
 `↻ update over ±3 min`. Die verdwijnt zodra Home Assistant opnieuw heeft
-opgehaald (uiterlijk na 15 minuten). Je hoeft niets in te stellen:
+opgehaald (uiterlijk na 15 minuten). Op een tegel ter breedte van een
+telefoon is hij kort: `↻ ±3 min`. Je hoeft niets in te stellen:
 
-- Hij verschijnt alleen na een wijziging: door de bewaker van Evohome Planner,
-  of in Home Assistant zelf (de eigen bediening). Dat laatste alleen als je
-  met een beheerdersaccount bent ingelogd. Aan de knop draaien op de
-  thermostaat zelf kan de kaart niet vooraf zien.
+- Hij verschijnt alleen na een wijziging die je zelf in Home Assistant deed
+  (de eigen bediening), en alleen als je met een beheerdersaccount bent
+  ingelogd. Wijzigingen door de bewaker of door automatiseringen starten hem
+  niet; voor de bewaker heeft de pil een eigen teller (zie hierboven). Aan de
+  knop draaien op de thermostaat zelf kan de kaart niet vooraf zien.
 - De tijd telt vanaf de laatste keer dat Home Assistant evohome ophaalde. Hoe
   vaak dat gebeurt, leert de kaart zelf en onthoudt hij in de browser.
 - Alle tegels rekenen met dezelfde tijden, dus ze tellen gelijk af.
