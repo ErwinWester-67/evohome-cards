@@ -2,11 +2,12 @@
  * Evohome cards for Home Assistant.
  *
  * - evohome-zone-card: one tile per evohome zone: measured and set temperature
- *   on a colour gradient, plus a small line with the next schedule change or
- *   how long a manual temperature lasts. Works with Home Assistant's own
- *   evohome integration; no other cards are needed. With the Evohome Planner
- *   app it also shows a shield when the guard reverts a manual temperature,
- *   and today's schedule.
+ *   on a colour gradient, plus a line in the middle with the next schedule
+ *   change or how long a manual temperature lasts, and after a change a
+ *   countdown to Home Assistant's next fetch of evohome. Works with Home
+ *   Assistant's own evohome integration; no other cards are needed. With the
+ *   Evohome Planner app it also shows a pill with a shield when the guard
+ *   reverts a manual temperature, and today's schedule.
  * - evohome-schedule-card: the weekly schedule of a zone, as on the app's web
  *   page: edit days, copy days and zones as drafts (a dot shows where), then
  *   one proposal for all of them. Needs the Evohome Planner app 0.10.0 or
@@ -19,7 +20,7 @@
  * https://github.com/ErwinWester-67/evohome-cards  (GPL-3.0)
  */
 
-const CARD_VERSION = "0.8.1";
+const CARD_VERSION = "0.9.0";
 
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 const SHORT_DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
@@ -38,6 +39,11 @@ const TEXT = {
     show_guard: "Schildicoon tonen als de bewaker terugzet (Evohome Planner)",
     show_bar: "Dagbalk met het schema van vandaag tonen (Evohome Planner)",
     reverting: "De bewaker zet dit terug naar het schema",
+    to_schedule: "schema",
+    show_countdown: "Tijd tot de volgende update tonen na een wijziging",
+    update_in: "update over ±{n} min",
+    update_lt: "update over <1 min",
+    update_soon: "update komt zo…",
     language: "Taal",
     language_auto: "Automatisch (taal van Home Assistant)",
     // schedule and log cards
@@ -160,6 +166,11 @@ const TEXT = {
     show_guard: "Show shield icon when the guard reverts (Evohome Planner)",
     show_bar: "Show a bar with today's schedule (Evohome Planner)",
     reverting: "The guard returns this to the schedule",
+    to_schedule: "schedule",
+    show_countdown: "Show time to the next update after a change",
+    update_in: "update in ±{n} min",
+    update_lt: "update in <1 min",
+    update_soon: "update coming soon…",
     language: "Language",
     language_auto: "Automatic (Home Assistant's language)",
     // schedule and log cards
@@ -253,7 +264,19 @@ function colour(t) {
   return "#30343b";
 }
 
-const DEFAULTS = { show_info: true, show_guard: true, show_bar: true, language: "auto" };
+// The tile itself is a little more muted than the schedule bar at its bottom,
+// so the bar stands out: part grey (of the same lightness), part darker.
+const TILE_MUTE = 0.3;
+const TILE_DARKEN = 0.06;
+function tileColour(t) {
+  const m = /rgb\((\d+),(\d+),(\d+)\)/.exec(colour(t));
+  if (!m) return colour(t);
+  const rgb = m.slice(1).map(Number);
+  const grey = 0.3 * rgb[0] + 0.59 * rgb[1] + 0.11 * rgb[2];
+  return `rgb(${rgb.map((v) => Math.round((v + (grey - v) * TILE_MUTE) * (1 - TILE_DARKEN))).join(",")})`;
+}
+
+const DEFAULTS = { show_info: true, show_guard: true, show_bar: true, show_countdown: true, language: "auto" };
 const SENSOR_PREFIX = "sensor.evohome_planner_";
 
 // Today's schedule as a gradient with hard edges: [["00:00", 16], ["06:30", 20], ...].
@@ -288,6 +311,60 @@ function nextRealChange(today) {
   return null;
 }
 
+// Today's scheduled temperature at a time "HH:MM" (the last switchpoint at or
+// before it); null without a schedule.
+function scheduleAt(today, time) {
+  if (!Array.isArray(today) || !today.length) return null;
+  const minutes = (t) => {
+    const [h, m] = String(t).split(":").map(Number);
+    return h * 60 + m;
+  };
+  let value = null;
+  for (const [at, temp] of today) {
+    if (minutes(at) > minutes(time)) break;
+    value = Number(temp);
+  }
+  return Number.isFinite(value) ? value : null;
+}
+
+// When the evohome integration last fetched, and how often it fetches; one
+// for all tiles, because it fetches all zones at once. "last" is Home
+// Assistant's last_reported (also set when nothing changed); the frontend does
+// not get it with the states, so the tiles ask for it while they count down.
+// The interval is learnt from two fetches in a row (default: the
+// integration's 5 minutes) and kept in the browser.
+const INTERVAL_KEY = "evohome-cards-fetch-interval";
+const FETCH = { last: 0, seenAt: 0, interval: 300000, request: null };
+try {
+  const stored = Number(localStorage.getItem(INTERVAL_KEY));
+  if (stored >= 60000 && stored <= 3600000) FETCH.interval = stored;
+} catch (e) { /* no storage: keep the default */ }
+
+function checkFetch(hass, entity) {
+  // One request at a time for all tiles.
+  if (FETCH.request) return FETCH.request;
+  FETCH.request = hass.callApi("GET", `states/${entity}`)
+    .then((s) => {
+      const at = Date.parse(s?.last_reported || s?.last_updated);
+      if (!Number.isFinite(at)) return;
+      const now = Date.now();
+      // The previous answer is under a minute old and fetches are at least a
+      // minute apart, so at most one fetch came in between: its gap is the interval.
+      if (FETCH.last && at > FETCH.last && now - FETCH.seenAt < 60000) {
+        const gap = at - FETCH.last;
+        if (gap >= 60000 && gap <= 3600000) {
+          FETCH.interval = Math.round(gap / 1000) * 1000;
+          try { localStorage.setItem(INTERVAL_KEY, String(FETCH.interval)); } catch (e) { /* ignore */ }
+        }
+      }
+      FETCH.last = Math.max(FETCH.last, at);
+      FETCH.seenAt = now;
+    })
+    .catch(() => {})
+    .finally(() => { FETCH.request = null; });
+  return FETCH.request;
+}
+
 function esc(text) {
   return String(text).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 }
@@ -313,11 +390,85 @@ class EvohomeZoneCard extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
+    this._subscribe();
     this._render();
+  }
+
+  connectedCallback() {
+    // Keeps the countdown and the "now" mark going without other changes. All
+    // tiles tick at the same moments (:00 and :30), so they count down alike.
+    const tick = () => { this._checkFetch(); this._render(); };
+    this._align = setTimeout(() => {
+      tick();
+      this._timer = setInterval(tick, 30000);
+    }, 30000 - (Date.now() % 30000));
+    this._subscribe();
+  }
+
+  disconnectedCallback() {
+    clearTimeout(this._align);
+    clearInterval(this._timer);
+    this._unsub?.then((off) => off()).catch(() => {});
+    this._unsub = null;
+  }
+
+  // A change made in Home Assistant itself (e.g. its own controls) to this
+  // zone starts the countdown. Only admins may listen to these events;
+  // for others this part is left out.
+  _subscribe() {
+    if (this._unsub || !this.isConnected || !this._hass?.connection || !this._hass.user?.is_admin) return;
+    this._unsub = this._hass.connection.subscribeEvents((event) => {
+      const d = event.data || {};
+      if (!["climate", "evohome"].includes(d.domain) || !this._config) return;
+      const ids = [].concat(d.service_data?.entity_id || []);
+      if (!ids.includes(this._config.entity)) return;
+      this._startAction(Date.now());
+    }, "call_service");
+    this._unsub.catch(() => {});
   }
 
   getCardSize() {
     return 2;
+  }
+
+  _startAction(at) {
+    this._actionAt = at;
+    this._checkFetch();
+    this._render();
+  }
+
+  _waiting() {
+    return Boolean(this._config?.show_countdown && this._actionAt && Date.now() - this._actionAt <= 15 * 60000
+      && !(FETCH.last >= this._actionAt));
+  }
+
+  // Asks Home Assistant when evohome was last fetched (shared by all tiles),
+  // only while this tile counts down.
+  _checkFetch() {
+    if (!this._waiting() || !this._hass?.callApi) return;
+    checkFetch(this._hass, this._config.entity).then(() => this._render());
+  }
+
+  // "update in ±3 min" while a change of the user or the guard waits for
+  // Home Assistant's next fetch of evohome; "" when nothing waits.
+  _countdown(tx) {
+    if (!this._waiting()) return "";
+    const now = Date.now();
+    let lastFetch = FETCH.last;
+    if (!lastFetch) {
+      // Not known (yet): the latest change of any evohome zone stands for it.
+      lastFetch = 0;
+      for (const [id, s] of Object.entries(this._hass.states)) {
+        if (id.startsWith("climate.") && s.attributes?.status?.setpoint_status) {
+          lastFetch = Math.max(lastFetch, Date.parse(s.last_updated) || 0);
+        }
+      }
+      if (lastFetch >= this._actionAt) return "";
+    }
+    const left = lastFetch + FETCH.interval - now;
+    if (left > 60000) return tx.update_in.replace("{n}", Math.ceil(left / 60000));
+    if (left > 0) return tx.update_lt;
+    return tx.update_soon;
   }
 
   _render() {
@@ -329,8 +480,18 @@ class EvohomeZoneCard extends HTMLElement {
     const planner = plannerObj && !["unavailable", "unknown"].includes(plannerObj.state)
       ? plannerObj.attributes : null;
     const lang = languageOf(this._config, this._hass);
+    // The guard took over a manual temperature (or changed its end): it has sent
+    // something that Home Assistant has not fetched yet.
+    const guardKey = planner ? `${planner.reverting}|${planner.own_until}` : null;
+    if (this._guardKey !== undefined && guardKey !== this._guardKey && planner?.reverting) {
+      this._guardKey = guardKey;
+      this._startAction(Date.parse(plannerObj.last_updated) || Date.now());
+      return;
+    }
+    this._guardKey = guardKey;
+    const countdown = this._countdown(TEXT[lang]);
     // Only redraw when something we show has changed (the "now" mark: every 5 minutes).
-    const key = [stateObj, plannerObj, lang, this._config, Math.floor(Date.now() / 300000)];
+    const key = [stateObj, plannerObj, lang, this._config, Math.floor(Date.now() / 300000), countdown];
     if (this._key && key.every((v, i) => v === this._key[i])) return;
     this._key = key;
 
@@ -351,9 +512,13 @@ class EvohomeZoneCard extends HTMLElement {
     const current = Number(a.current_temperature);
     const target = Number(a.temperature);
     const name = this._config.name || a.friendly_name || this._config.entity;
-    const info = this._config.show_info ? this._info(a, planner, tx, locale, degrees) : "";
-    const guard = this._config.show_guard && planner?.reverting
-      ? `<ha-icon icon="mdi:shield-home" title="${esc(tx.reverting)}"></ha-icon>` : "";
+    const info = this._config.show_info ? this._info(a, planner, tx, locale, degrees) : null;
+    // Guard active: a pill with a shield on its right edge.
+    const guard = Boolean(info?.guard && this._config.show_guard);
+    const infoHtml = info?.text
+      ? `<div class="info${guard ? " guard" : ""}"${guard ? ` title="${esc(tx.reverting)}"` : ""}>
+          <span>${esc(info.text)}</span>${guard ? SHIELD : ""}</div>`
+      : "";
     let bar = "";
     if (this._config.show_bar && Array.isArray(planner?.today) && planner.today.length) {
       const now = new Date();
@@ -363,14 +528,15 @@ class EvohomeZoneCard extends HTMLElement {
     }
 
     this.shadowRoot.innerHTML = `${STYLE}
-      <ha-card style="background:linear-gradient(90deg, ${colour(current)} 0%, ${colour(target)} 100%)">
+      <ha-card style="background:linear-gradient(90deg, ${tileColour(current)} 0%, ${tileColour(target)} 100%)">
         <div class="name">${esc(name)}</div>
+        ${countdown ? `<div class="countdown">${REFRESH}<span>${esc(countdown)}</span></div>` : ""}
         <div class="current">${Number.isFinite(current) ? degrees(current) : "\u2014"}</div>
         <div class="target">
           <div class="small">${esc(tx.set)}</div>
           <div class="value">${Number.isFinite(target) ? degrees(target) : "\u2014"}</div>
-          ${info || guard ? `<div class="small info">${guard}<span>${esc(info)}</span></div>` : ""}
         </div>
+        ${infoHtml}
         ${bar}
       </ha-card>`;
     this.shadowRoot.querySelector("ha-card").classList.toggle("with-bar", Boolean(bar));
@@ -390,16 +556,24 @@ class EvohomeZoneCard extends HTMLElement {
         ? time
         : `${d.toLocaleDateString(locale, { weekday: "short" })} ${time}`;
     };
-    if (sp.setpoint_mode === "TemporaryOverride" && sp.until) return `${tx.until} ${when(sp.until)}`;
-    if (sp.setpoint_mode === "TemporaryOverride" || sp.setpoint_mode === "PermanentOverride") return tx.permanent;
+    // The guard ends a manual temperature: when, and the schedule's value then.
+    const guardUntil = planner?.reverting ? (planner.own_until || sp.until) : null;
+    if (guardUntil && !isNaN(new Date(guardUntil))) {
+      const d = new Date(guardUntil);
+      const hhmm = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+      const temp = d.toDateString() === new Date().toDateString() ? scheduleAt(planner.today, hhmm) : null;
+      return { text: `${tx.at} ${when(guardUntil)} \u2192 ${temp !== null ? degrees(temp) : tx.to_schedule}`, guard: true };
+    }
+    if (sp.setpoint_mode === "TemporaryOverride" && sp.until) return { text: `${tx.until} ${when(sp.until)}`, guard: false };
+    if (sp.setpoint_mode === "TemporaryOverride" || sp.setpoint_mode === "PermanentOverride") return { text: tx.permanent, guard: false };
     const change = nextRealChange(planner?.today);
-    if (change) return `\u2192 ${degrees(change[1])} ${tx.at} ${change[0]}`;
+    if (change) return { text: `${tx.at} ${change[0]} \u2192 ${degrees(change[1])}`, guard: false };
     // Home Assistant's next switchpoint; left out when it changes nothing.
     const nextTemp = Number(next.next_sp_temp);
     if (next.next_sp_from && Number.isFinite(nextTemp) && nextTemp !== Number(a.temperature)) {
-      return `\u2192 ${degrees(nextTemp)} ${tx.at} ${when(next.next_sp_from)}`;
+      return { text: `${tx.at} ${when(next.next_sp_from)} \u2192 ${degrees(nextTemp)}`, guard: false };
     }
-    return "";
+    return null;
   }
 
   _moreInfo() {
@@ -409,13 +583,30 @@ class EvohomeZoneCard extends HTMLElement {
   }
 }
 
+// The guard's shield: green with a thin dark edge, a sheen on the left half
+// and a check mark; a plain shield shape so it stays clear from afar.
+const SHIELD = `<svg class="shield" viewBox="0 0 24 26" aria-hidden="true">
+  <defs><linearGradient id="shield-fill" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#7be495"/><stop offset=".55" stop-color="#2fae52"/><stop offset="1" stop-color="#1b7a36"/>
+  </linearGradient></defs>
+  <path d="M12 1.5 2.8 5.2v6.6c0 6 3.9 11.2 9.2 12.7 5.3-1.5 9.2-6.7 9.2-12.7V5.2Z"
+        fill="url(#shield-fill)" stroke="#111" stroke-width="1.3" stroke-linejoin="round"/>
+  <path d="M12 3.4 4.6 6.4v5.4c0 4.9 3.1 9.2 7.4 10.7Z" fill="#fff" opacity=".18"/>
+  <path d="M7.6 13.1l3 3 5.9-6.3" fill="none" stroke="#fff" stroke-width="2.3"
+        stroke-linecap="round" stroke-linejoin="round"/>
+</svg>`;
+
+// "Refresh" arrow (Material Design Icons) for the countdown.
+const REFRESH = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.73 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4z"/></svg>`;
+
 const STYLE = `<style>
-  :host { display: block; cursor: pointer; }
+  :host { display: block; cursor: pointer; container-type: inline-size; }
   ha-card {
     display: grid;
-    grid-template-areas: "n target" "current target";
-    grid-template-columns: 1fr auto;
+    grid-template-areas: "n countdown target" "current info target";
+    grid-template-columns: auto 1fr auto;
     grid-template-rows: auto 1fr;
+    column-gap: 10px;
     height: 82px; box-sizing: border-box; padding: 12px 18px;
     border-radius: 16px; border: none; color: white; overflow: hidden; position: relative;
   }
@@ -426,8 +617,31 @@ const STYLE = `<style>
   .target { grid-area: target; align-self: center; text-align: right; }
   .value { font-size: 21px; font-weight: 500; line-height: 1.25; }
   .small { font-size: 11px; opacity: .85; line-height: 1.3; }
-  .info { white-space: nowrap; display: flex; align-items: center; justify-content: flex-end; gap: 3px; }
-  ha-icon { --mdc-icon-size: 12px; display: inline-flex; }
+  /* The next change, in the middle at the height of the measured temperature. */
+  .info { grid-area: info; justify-self: center; align-self: center; min-width: 0; max-width: 100%;
+          display: flex; align-items: center; box-sizing: border-box;
+          font-size: 15px; font-weight: 500; line-height: 1.2; white-space: nowrap; opacity: .9; }
+  .info span { overflow: hidden; text-overflow: ellipsis; }
+  /* Guard active: stands out, on a light pill, the shield lying over its right edge. */
+  .info.guard { opacity: 1; font-weight: 700; padding: 3px 18px 3px 12px; border-radius: 999px;
+                background: rgba(255, 255, 255, .24); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25);
+                position: relative; }
+  .shield { position: absolute; right: -11px; top: 50%; transform: translateY(-50%);
+            width: 24px; height: 26px; flex: none;
+            filter: drop-shadow(1px 2px 2px rgba(0, 0, 0, .55)); }
+  /* Waiting for Home Assistant's next fetch: small, but readable. */
+  .countdown { grid-area: countdown; justify-self: center; align-self: center; min-width: 0;
+               display: flex; align-items: center; gap: 4px;
+               font-size: 13px; line-height: 1.2; opacity: .85; white-space: nowrap; }
+  .countdown span { overflow: hidden; text-overflow: ellipsis; }
+  .countdown svg { width: 15px; height: 15px; flex: none; fill: currentColor; }
+  /* Narrow tile (e.g. two side by side on a phone): the line gets its own row. */
+  @container (max-width: 320px) {
+    ha-card { grid-template-areas: "n target" "current target" "info info" "countdown countdown";
+              grid-template-columns: 1fr auto; grid-template-rows: auto auto auto auto; height: auto; }
+    .info { margin-top: 6px; }
+    .countdown { margin-top: 4px; }
+  }
   ha-card.with-bar { padding-bottom: 14px; }
   /* Fills the bottom of the tile; the tile's rounded corners clip it. A thin dark
      line on top keeps it visible where its colour equals the tile's. */
@@ -468,6 +682,7 @@ class EvohomeZoneCardEditor extends HTMLElement {
       { name: "show_info", selector: { boolean: {} } },
       { name: "show_guard", selector: { boolean: {} } },
       { name: "show_bar", selector: { boolean: {} } },
+      { name: "show_countdown", selector: { boolean: {} } },
       LANGUAGE_FIELD(tx),
     ];
     this._form.hass = this._hass;

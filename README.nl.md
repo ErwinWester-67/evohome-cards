@@ -13,14 +13,21 @@ Dashboardkaarten voor Home Assistant en evohome:
 ## Evohome zone
 
 Een tegel die een evohome-zone in één oogopslag laat zien: de gemeten en de ingestelde temperatuur op een kleurverloop (blauw
-is koud, rood is warm), en een kleine regel met wat er straks gebeurt.
+is koud, rood is warm), en in het midden een regel met wat er straks gebeurt.
 
 ![Evohome-tegels](docs/images/tiles.png)
 
-- **Volgt het schema:** `→ 21,0° om 16:30`, de volgende schemawijziging.
+- **Volgt het schema:** `om 16:30 → 21,0°`, de volgende schemawijziging.
 - **Iemand heeft aan de knop gedraaid:** `handmatig tot 16:20`, of
   `handmatig, blijvend`.
+- **Wacht op een update:** na een wijziging staat bovenin klein
+  `↻ update over ±3 min`: wanneer Home Assistant evohome weer ophaalt (zie
+  [verderop](#update-teller)).
 - Tik op de tegel voor de eigen bediening van Home Assistant.
+
+De tegel is iets matter van kleur dan de schemabalk onderaan, zodat de balk
+opvalt. Op een smalle tegel (bijvoorbeeld twee naast elkaar op de telefoon)
+staat de regel op een eigen rij onder de temperaturen.
 
 De kaart werkt met de eigen **evohome**-integratie van Home Assistant. Je hebt
 verder niets nodig: geen andere kaarten en geen extra integraties.
@@ -30,14 +37,31 @@ verder niets nodig: geen andere kaarten en geen extra integraties.
 Heb je de app [Evohome Planner](https://github.com/ErwinWester-67/HA-Evohome)
 geïnstalleerd, dan laat de kaart meer zien:
 
-- een **schildje** vóór een handmatige temperatuur als de app de kamer weer
-  terugzet naar het schema;
+- als de bewaker van de app een handmatige temperatuur terugzet naar het
+  schema: `om 22:00 → 15,0°` vet op een lichte "pil", met rechts een **groen
+  schildje**, zodat je meteen ziet dat de bewaker bezig is;
 - een **balk met het schema van vandaag** onderaan de tegel, met een streepje
   voor "nu";
 - de volgende wijziging die de temperatuur **echt verandert** (schakelpunten
   met dezelfde temperatuur worden overgeslagen).
 
 Zonder de app laat de kaart dit gewoon weg.
+
+### Update-teller
+
+Home Assistant haalt evohome ongeveer elke 5 minuten op; een wijziging zie je
+pas daarna op de tegel. Daarom staat er na een wijziging klein
+`↻ update over ±3 min`. Die verdwijnt zodra Home Assistant opnieuw heeft
+opgehaald (uiterlijk na 15 minuten). Je hoeft niets in te stellen:
+
+- Hij verschijnt alleen na een wijziging: door de bewaker van Evohome Planner,
+  of in Home Assistant zelf (de eigen bediening). Dat laatste alleen als je
+  met een beheerdersaccount bent ingelogd. Aan de knop draaien op de
+  thermostaat zelf kan de kaart niet vooraf zien.
+- De tijd telt vanaf de laatste keer dat Home Assistant evohome ophaalde. Hoe
+  vaak dat gebeurt, leert de kaart zelf en onthoudt hij in de browser.
+- Alle tegels rekenen met dezelfde tijden, dus ze tellen gelijk af.
+- Uitzetten met `show_countdown: false`.
 
 ## Weekschema en logboek
 
@@ -194,6 +218,7 @@ opties stel je in de editor in. Voor de zonetegel:
 | `show_info` | `true` | De regel met de volgende wijziging of handmatige temperatuur |
 | `show_guard` | `true` | Het schildje (Evohome Planner) |
 | `show_bar` | `true` | De balk met het schema van vandaag (Evohome Planner) |
+| `show_countdown` | `true` | De update-teller na een wijziging |
 | `language` | `auto` | `auto` volgt Home Assistant; of `nl`, `en` |
 
 In YAML:

@@ -14,13 +14,20 @@ Dashboard cards for Home Assistant and evohome:
 
 A tile that shows an evohome zone at a glance:
 the measured and the set temperature on a colour gradient (blue is cold, red is
-warm), and a small line telling you what happens next.
+warm), and in the middle a line telling you what happens next.
 
 ![Evohome zone tiles](docs/images/tiles.png)
 
-- **Follows the schedule:** `→ 21.0° at 16:30`, the next schedule change.
+- **Follows the schedule:** `at 16:30 → 21.0°`, the next schedule change.
 - **Someone turned the knob:** `manual until 16:20`, or `manual, permanent`.
+- **Waiting for an update:** after a change, a small `↻ update in ±3 min` at
+  the top shows when Home Assistant will next fetch evohome (see
+  [below](#update-countdown)).
 - Tap the tile for Home Assistant's own controls.
+
+The tile is a little more muted than the schedule bar at its bottom, so the
+bar stands out. On a narrow tile (for example two side by side on a phone)
+the line moves to its own row below the temperatures.
 
 It works with Home Assistant's own **evohome** integration. You need nothing
 else: no other cards, no extra integrations.
@@ -30,14 +37,31 @@ else: no other cards, no extra integrations.
 With the [Evohome Planner](https://github.com/ErwinWester-67/HA-Evohome) app
 installed, the card shows more:
 
-- a **shield** in front of a manual temperature when the app will return the
-  room to its schedule;
+- when the guard of the app will return a manual temperature to the
+  schedule: `at 22:00 → 15.0°` in bold on a light pill, with a **green
+  shield** on its right, so you see at once that the guard is at work;
 - a **bar with today's schedule** along the bottom of the tile, with a mark
   for "now";
 - the next change that **really changes** the temperature (switchpoints that
   keep the same temperature are skipped).
 
 Without the app the card simply leaves these out.
+
+### Update countdown
+
+Home Assistant fetches evohome about every 5 minutes; a change shows on the
+tile only after that. So after a change the tile shows a small
+`↻ update in ±3 min`, which goes away as soon as Home Assistant has fetched
+again (at the latest after 15 minutes). There is nothing to set:
+
+- It only shows after a change: by the guard of Evohome Planner, or made in
+  Home Assistant itself (its own controls). The latter only when you are
+  logged in as an administrator. A knob turned on the thermostat itself
+  cannot be seen beforehand.
+- The time is counted from Home Assistant's last fetch of evohome. How often
+  it fetches, the card learns by itself and keeps in the browser.
+- All tiles use the same times, so they count down alike.
+- Turn it off with `show_countdown: false`.
 
 ## Weekly schedule and log
 
@@ -191,6 +215,7 @@ options can be set in the editor. For the zone tile:
 | `show_info` | `true` | The line with the next change or manual temperature |
 | `show_guard` | `true` | The shield (Evohome Planner) |
 | `show_bar` | `true` | The bar with today's schedule (Evohome Planner) |
+| `show_countdown` | `true` | The update countdown after a change |
 | `language` | `auto` | `auto` follows Home Assistant; or `nl`, `en` |
 
 In YAML:

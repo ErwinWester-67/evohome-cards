@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.9.0
+
+- Zone tile: the line with the next change is in the middle of the tile,
+  larger (15 px instead of 11 px) and reads `at 22:00 → 15.0°` (time
+  first). On a narrow tile it moves to its own row below the temperatures.
+- Zone tile: when the guard returns a manual temperature to the schedule,
+  the line shows when and to which temperature, in bold on a light pill,
+  with a new green shield on its right (replaces the small shield).
+- Zone tile: after a change by the guard, or one made in Home Assistant
+  itself (admins only), a small `↻ update in ±3 min` at the top shows when
+  Home Assistant will next fetch evohome; it goes away after that fetch.
+  The card learns how often Home Assistant fetches and all tiles count down
+  alike; nothing to set. Option `show_countdown` to turn it off.
+- Zone tile: the colours of the tile are a little more muted, so the
+  schedule bar at the bottom stands out.
+
 ## 0.8.1
 
 - Log: the lines of the guard added in app 0.8.2 ("… the same as the
