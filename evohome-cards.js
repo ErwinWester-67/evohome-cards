@@ -20,7 +20,7 @@
  * https://github.com/ErwinWester-67/evohome-cards  (GPL-3.0)
  */
 
-const CARD_VERSION = "0.9.1";
+const CARD_VERSION = "0.9.2";
 
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 const SHORT_DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
@@ -139,7 +139,7 @@ const TEXT = {
     // Log lines of the guard (same keys and texts as the app).
     activity: {
       act_follows_again: "volgt het schema weer",
-      act_limit: "al {max} keer gecorrigeerd dit uur; ik wacht",
+      act_limit: "{max} keer snel na elkaar gecorrigeerd; ik wacht een uur",
       act_dry_manual: "Proefstand bewaker: handmatige wijziging naar {temp} °C; zou een override van {minutes} zetten (tot {time})",
       act_dry_permanent: "Proefstand bewaker: permanente wijziging naar {temp} °C; zou een override van {minutes} zetten (tot {time})",
       act_set_manual: "handmatige wijziging naar {temp} °C; override van {minutes} gezet",
@@ -565,7 +565,8 @@ class EvohomeZoneCard extends HTMLElement {
     const current = Number(a.current_temperature);
     const target = Number(a.temperature);
     const name = this._config.name || a.friendly_name || this._config.entity;
-    const info = this._config.show_info ? this._info(a, planner, tx, locale, degrees, phase) : null;
+    const hasBar = Boolean(this._config.show_bar && Array.isArray(planner?.today) && planner.today.length);
+    const info = this._config.show_info ? this._info(a, planner, tx, locale, degrees, phase, hasBar) : null;
     // Guard active: a pill with a shield on its right edge; light green once
     // Home Assistant shows that evohome has the guard's override.
     const guard = Boolean(info?.guard && this._config.show_guard);
@@ -576,7 +577,7 @@ class EvohomeZoneCard extends HTMLElement {
           <span>${esc(info.text)}</span>${guard ? SHIELD : ""}</div>`
       : "";
     let bar = "";
-    if (this._config.show_bar && Array.isArray(planner?.today) && planner.today.length) {
+    if (hasBar) {
       const now = new Date();
       const nowPct = ((now.getHours() * 60 + now.getMinutes()) / 1440) * 100;
       bar = `<div class="bar" style="background:${barGradient(planner.today)}">
@@ -598,9 +599,11 @@ class EvohomeZoneCard extends HTMLElement {
     this.shadowRoot.querySelector("ha-card").classList.toggle("with-bar", Boolean(bar));
   }
 
-  // The small line, from Home Assistant's own evohome attributes, and with
-  // Evohome Planner from today's schedule (to skip switchpoints that change nothing).
-  _info(a, planner, tx, locale, degrees, phase) {
+  // The line in the middle, from Home Assistant's own evohome attributes, and
+  // with Evohome Planner from today's schedule (to skip switchpoints that
+  // change nothing). With the schedule bar it only shows the guard and a
+  // manual temperature; the next change of the schedule is in the bar.
+  _info(a, planner, tx, locale, degrees, phase, hasBar) {
     const status = a.status || {};
     const sp = status.setpoint_status || {};
     const next = status.setpoints || {};
@@ -625,6 +628,7 @@ class EvohomeZoneCard extends HTMLElement {
     }
     if (sp.setpoint_mode === "TemporaryOverride" && sp.until) return { text: `${tx.until} ${when(sp.until)}`, guard: false };
     if (sp.setpoint_mode === "TemporaryOverride" || sp.setpoint_mode === "PermanentOverride") return { text: tx.permanent, guard: false };
+    if (hasBar) return null;
     const change = nextRealChange(planner?.today);
     if (change) return { text: `${tx.at} ${change[0]} \u2192 ${degrees(change[1])}`, guard: false };
     // Home Assistant's next switchpoint; left out when it changes nothing.

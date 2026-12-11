@@ -18,6 +18,8 @@ is koud, rood is warm), en in het midden een regel met wat er straks gebeurt.
 ![Evohome-tegels](docs/images/tiles.png)
 
 - **Volgt het schema:** `om 16:30 → 21,0°`, de volgende schemawijziging.
+  Met Evohome Planner laat de balk onderaan dit zien; het midden blijft dan
+  leeg.
 - **Iemand heeft aan de knop gedraaid:** `handmatig tot 16:20`, of
   `handmatig, blijvend`.
 - **Wacht op een update:** na een wijziging die je in Home Assistant deed,

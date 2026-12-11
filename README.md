@@ -19,6 +19,8 @@ warm), and in the middle a line telling you what happens next.
 ![Evohome zone tiles](docs/images/tiles.png)
 
 - **Follows the schedule:** `at 16:30 → 21.0°`, the next schedule change.
+  With Evohome Planner the bar at the bottom shows this, so the middle then
+  stays empty.
 - **Someone turned the knob:** `manual until 16:20`, or `manual, permanent`.
 - **Waiting for an update:** after a change you made in Home Assistant, a
   small `↻ update in ±3 min` next to the name shows when Home Assistant will

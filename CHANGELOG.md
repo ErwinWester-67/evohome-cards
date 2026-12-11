@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.2
+
+- Zone tile: with the schedule bar (Evohome Planner) the middle of the tile
+  only shows the guard's pill or a manual temperature (`manual until
+  18:54`); when the zone follows the schedule it stays empty, as the bar
+  already shows the next change. Without the bar the line with the next
+  change stays.
+- Log: the guard's new line from app 0.10.4 ("corrected 4 times in quick
+  succession; waiting an hour") in Dutch too.
+
 ## 0.9.1
 
 - Zone tile: the line with the next change is now always in the very middle
