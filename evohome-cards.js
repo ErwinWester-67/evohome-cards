@@ -20,7 +20,7 @@
  * https://github.com/ErwinWester-67/evohome-cards  (GPL-3.0)
  */
 
-const CARD_VERSION = "0.9.3";
+const CARD_VERSION = "0.9.4";
 
 const DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 const SHORT_DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];
@@ -453,6 +453,7 @@ class EvohomeZoneCard extends HTMLElement {
       const ids = [].concat(d.service_data?.entity_id || []);
       if (!ids.includes(this._config.entity)) return;
       this._action = { at: Date.now(), kind: "update" };
+      this._ownChangeAt = this._action.at;
       this._checkFetch();
       this._render();
     }, "call_service");
@@ -483,18 +484,24 @@ class EvohomeZoneCard extends HTMLElement {
   // the temperature); null otherwise. Only shortly after the guard or the
   // user was at work, and only when the controller is in its normal mode
   // (in Eco or Away a zone follows the schedule with another temperature).
-  _staleTarget(a) {
+  // Signs of recent work: the guard's pill seen, a change of the user, the
+  // zone seen going from manual to the schedule (the guard is often so quick
+  // that its pill never shows), or the guard's sensor changed (Home
+  // Assistant keeps that time, so this also works after a reload).
+  _staleTarget(a, plannerObj) {
     const sp = a?.status?.setpoint_status || {};
     const points = a?.status?.setpoints || {};
     const scheduled = Number(points.this_sp_temp);
     const target = Number(a?.temperature);
     const now = Date.now();
-    const work = Math.max(this._guardSeen || 0, this._action?.at || 0);
+    const work = Math.max(this._guardSeen || 0, this._action?.at || 0, this._returnSeen || 0,
+      Date.parse(plannerObj?.last_updated) || 0);
     if (sp.setpoint_mode !== "FollowSchedule" || !Number.isFinite(scheduled) || !Number.isFinite(target)
         || Math.abs(target - scheduled) < 0.05 || now - work > RECENT_WORK
         || !(Date.parse(points.next_sp_from) > now)) return null;
     for (const s of Object.values(this._hass.states)) {
-      const mode = s.attributes?.status?.system_mode_status?.mode;
+      const status = s.attributes?.status;
+      const mode = (status?.system_mode_status || status?.systemModeStatus)?.mode;
       if (mode) return ["Auto", "AutoWithReset"].includes(mode) ? scheduled : null;
     }
     return null;
@@ -570,9 +577,12 @@ class EvohomeZoneCard extends HTMLElement {
     const lang = languageOf(this._config, this._hass);
     const phase = this._guardPhase(stateObj?.attributes, planner);
     if (phase) this._guardSeen = Date.now();
+    const mode = stateObj?.attributes?.status?.setpoint_status?.setpoint_mode;
+    if (this._lastMode && this._lastMode !== "FollowSchedule" && mode === "FollowSchedule") this._returnSeen = Date.now();
+    this._lastMode = mode;
     // Back on the schedule, but Honeywell still gives the old set temperature:
     // wait for its confirmation, with the guard's pill if it was at work.
-    const stale = this._staleTarget(stateObj?.attributes);
+    const stale = this._staleTarget(stateObj?.attributes, plannerObj);
     if (stale !== null) {
       if (this._action?.kind !== "confirm") {
         this._action = { at: Date.now(), kind: "confirm" };
@@ -605,7 +615,11 @@ class EvohomeZoneCard extends HTMLElement {
     const target = Number(a.temperature);
     const name = this._config.name || a.friendly_name || this._config.entity;
     const hasBar = Boolean(this._config.show_bar && Array.isArray(planner?.today) && planner.today.length);
-    const guardRecent = Date.now() - (this._guardSeen || 0) <= RECENT_WORK;
+    // The guard's pill: when its pill was seen, or when it watches this zone
+    // and the return to the schedule was not a change of the user.
+    const ownChange = this._ownChangeAt && Date.now() - this._ownChangeAt <= RECENT_WORK;
+    const guardRecent = Date.now() - (this._guardSeen || 0) <= RECENT_WORK
+      || (plannerObj?.state === "on" && !ownChange);
     let info = this._config.show_info ? this._info(a, planner, tx, locale, degrees, phase, hasBar) : null;
     if (stale !== null && this._config.show_info) info = { text: `${tx.back_to} ${degrees(stale)}`, guard: guardRecent };
     // Guard active: a pill with a shield on its right edge; light green once

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.4
+
+- Zone tile: the state "back on the schedule, Honeywell still gives the old
+  set temperature" (0.9.3) is now also recognised when the guard was so
+  quick that its pill never showed: the tile saw the zone go from manual to
+  the schedule, or the guard's sensor changed in the last 15 minutes (this
+  also works after a reload). The pill then shows the shield when the guard
+  watches the zone and the change was not your own.
+
 ## 0.9.3
 
 - Zone tile: when a zone is back on the schedule but Honeywell still gives
